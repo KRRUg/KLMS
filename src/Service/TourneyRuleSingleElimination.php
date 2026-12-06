@@ -102,6 +102,9 @@ class TourneyRuleSingleElimination extends TourneyRule
         $smallFinal = $this->getSmallFinal();
 
         // find proper tree
+        if (is_null($final)) {
+            return [];
+        }
         $tree[''] = [$final, -1];
 
         // find game for 3rd place
