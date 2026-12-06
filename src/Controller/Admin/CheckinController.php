@@ -94,6 +94,19 @@ class CheckinController extends AbstractController
         return $result;
     }
 
+    /**
+     * Parameters for admin/checkin/_top_cards.html.twig.
+     */
+    private function getTopCardsParams(User $user, ?Ticket $ticket): array
+    {
+        return [
+            'user' => $user,
+            'ticketBuyer' => $ticket?->getShopOrderPosition()?->getOrder()?->getOrderer(),
+            'addons' => $this->getUserAddons($user),
+            'hasOpenOrders' => $this->shopService->hasOpenOrders($user),
+        ];
+    }
+
     #[Route(path: '', name: '', methods: ['GET'])]
     public function index(): Response
     {
@@ -150,12 +163,8 @@ class CheckinController extends AbstractController
         $user = $this->ticketService->userByTicket($ticket);
         $userVerifyForm = $this->createUserVerifyForm($user);
 
-        return $this->render('admin/checkin/show.html.twig', [
-            'user' => $user,
+        return $this->render('admin/checkin/show.html.twig', $this->getTopCardsParams($user, $ticket) + [
             'ticket' => $ticket,
-            'ticketBuyer' => $ticket->getShopOrderPosition()?->getOrder()?->getOrderer(),
-            'addons' => $this->getUserAddons($user),
-            'hasOpenOrders' => $this->shopService->hasOpenOrders($user),
             'ticketCheckinForm' => $ticketCheckinForm->createView(),
             'userVerifyForm' => $userVerifyForm->createView(),
         ]);
@@ -185,7 +194,9 @@ class CheckinController extends AbstractController
                 $this->manager->flush();
 
                 if ($request->isXmlHttpRequest()) {
-                    return new Response(null, Response::HTTP_NO_CONTENT);
+                    // return the updated top cards, so the page can refresh them without reload
+                    $ticket = $this->ticketService->getTicketUser($user);
+                    return $this->render('admin/checkin/_top_cards.html.twig', $this->getTopCardsParams($user, $ticket));
                 }
 
                 $this->addFlash('success', 'User erfolgreich bearbeitet!');

@@ -22,7 +22,7 @@ export default class extends Controller {
             '<i class="fas fa-check" style="color: LimeGreen;"></i></a>'
 
         try {
-            await $.ajax({
+            const response = await $.ajax({
                 url: $form.prop('action'),
                 method: $form.prop('method'),
                 data: $form.serialize(),
@@ -30,7 +30,7 @@ export default class extends Controller {
             this.statusTarget.innerHTML = checkmark;
             $errors.remove();
             $invalidFields.removeClass('is-invalid').addClass('is-valid');
-            this.dispatch('success');
+            this.dispatch('success', {detail: {html: response}});
         } catch (e) {
             this.statusTarget.innerHTML = 'Error!';
             this.element.innerHTML = e.responseText;
