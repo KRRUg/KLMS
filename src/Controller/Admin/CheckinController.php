@@ -61,14 +61,26 @@ class CheckinController extends AbstractController
         return $form->getForm();
     }
 
+    /**
+     * Fields of UserType edited by the check-in verification form. All other fields are removed,
+     * otherwise submitting the form would clear them (they are not part of the request).
+     */
+    private const USER_VERIFY_FIELDS = ['email', 'nickname', 'firstname', 'surname', 'birthdate', 'gender', 'infoMails', 'personalDataConfirmed'];
+
     private function createUserVerifyForm(User $user): FormInterface
     {
-
-        return $this->createForm(UserType::class, $user, [
+        $form = $this->createForm(UserType::class, $user, [
             'disable_on_lock' => false,
             'with_image' => false,
             'action' => $this->generateUrl('admin_checkin_user_verify', ['uuid' => $user->getUuid()]),
         ]);
+        foreach ($form->all() as $name => $child) {
+            if (!in_array($name, self::USER_VERIFY_FIELDS, true)) {
+                $form->remove($name);
+            }
+        }
+
+        return $form;
     }
 
     /**
@@ -128,9 +140,14 @@ class CheckinController extends AbstractController
     #[Route(path: '/{id}', name: '_update', methods: ['POST'])]
     public function update(Request $request, Ticket $ticket): Response
     {
+        $user = $this->ticketService->userByTicket($ticket);
+        if (is_null($user)) {
+            $this->addFlash('error', 'Ticket ist keinem User zugeordnet.');
+            return $this->redirectToRoute('admin_checkin');
+        }
+
         $form = $this->createTicketCheckinForm($ticket);
         $form->handleRequest($request);
-        $user = $this->userService->getUsers([$ticket->getRedeemer()])[0];
         $error = "";
         if ($form->isSubmitted() && $form->isValid()) {
             try {
@@ -159,8 +176,13 @@ class CheckinController extends AbstractController
     #[Route(path: '/{id}', name: '_show', methods: ['GET'])]
     public function show(Ticket $ticket): Response
     {
-        $ticketCheckinForm = $this->createTicketCheckinForm($ticket);
         $user = $this->ticketService->userByTicket($ticket);
+        if (is_null($user)) {
+            $this->addFlash('error', 'Ticket ist keinem User zugeordnet.');
+            return $this->redirectToRoute('admin_checkin');
+        }
+
+        $ticketCheckinForm = $this->createTicketCheckinForm($ticket);
         $userVerifyForm = $this->createUserVerifyForm($user);
 
         return $this->render('admin/checkin/show.html.twig', $this->getTopCardsParams($user, $ticket) + [
@@ -174,22 +196,25 @@ class CheckinController extends AbstractController
     public function verifyUser(Request $request, string $uuid): Response
     {
 
-        if(!(Uuid::isValid(Uuid::fromString($uuid))) || empty($uuid)) {
+        if (!Uuid::isValid($uuid)) {
             throw new BadRequestHttpException('Not a valid UUID');
         }
-        $user = $this->userService->getUsers([Uuid::fromString($uuid)])[0];
+        $user = $this->userService->getUsers([Uuid::fromString($uuid)])[0] ?? null;
 
         if (empty($user)) {
             throw $this->createNotFoundException('User not found');
         }
 
         $form = $this->createUserVerifyForm($user);
-        $form->handleRequest($request);
+        // Saving this form always confirms the data. Submit the flag with the form (instead of setting it
+        // afterwards), so UserType::onPostSubmit checks that all confirmable fields are filled.
+        $data = $request->request->all($form->getName());
+        $data['personalDataConfirmed'] = '1';
+        $form->submit($data);
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $user = $form->getData();
-                $user->setPersonalDataConfirmed(true);
                 $this->manager->persist($user);
                 $this->manager->flush();
 

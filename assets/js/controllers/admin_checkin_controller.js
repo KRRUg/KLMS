@@ -32,8 +32,13 @@ export default class extends Controller {
             $invalidFields.removeClass('is-invalid').addClass('is-valid');
             this.dispatch('success', {detail: {html: response}});
         } catch (e) {
-            this.statusTarget.innerHTML = 'Error!';
-            this.element.innerHTML = e.responseText;
+            if (e.status === 422 && e.responseText) {
+                // validation failed: the response is the re-rendered form with the errors
+                this.element.innerHTML = e.responseText;
+            } else {
+                // network or server error: keep the form and the entered data, so the user can retry
+                this.statusTarget.innerHTML = '<span class="text-danger">Fehler beim Speichern, bitte erneut versuchen.</span>';
+            }
         }
     }
 }
