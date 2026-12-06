@@ -168,6 +168,9 @@ class TourneyRuleDoubleElimination extends TourneyRule
     {
         $tree = array();
         $final = $this->getFinal();
+        if (is_null($final)) {
+            return [];
+        }
         $orig_finale = TourneyRuleDoubleElimination::getOriginalFinale($final);
         if ($orig_finale !== $final) {
             $tree["Finale (Round 1)"] = [$orig_finale, 1];
