@@ -3,7 +3,6 @@
 {% block title %}KLMS - Admin{% endblock %}
 {% block siteheading %}<i class="fas fa-shipping-fast"></i>Express CheckIn: {{ user.nickname }}{% endblock %}
 {% block main %}
-    {% set dateformat = "d.m.Y H:i" %}
     {% set data = ticketCheckinForm.vars.data %}
     <div class="clearfix mb-4">
         {% if not ticketCheckinForm.vars.valid %}
@@ -16,110 +15,92 @@
         {# NEW Layout #}
         <div class="row">
             <div class="col-md-6">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                {% set img = user | user_image %}
-                                {% if img is not empty %}
-                                    <img src="{{ img | imagine_filter('user_img') }}" alt="Image of {{ user|username }}"/>
-                                {% else %}
-                                    <i class="far fa-user-circle fa-8x"></i>
-                                {% endif %}
-                            </div>
-                        </div>
+                <div class="card">
+                    <div class="card-body">
+                        <i class="fas fa-headset fa-fw mr-2" title="Name"></i>
+                        <h1 title="Nickname: {{ user.nickname }}"
+                            class="h3 d-inline-block">{{ user.nickname|defaultBadge('Nickname n.v.') }}</h1>
+                        <br>
+                        <i class="fas fa-signature fa-fw mr-2" title="Name"></i>
+                        <h2 class="h4 d-inline-block">
+                            <span title="Vorname: {{ user.firstname }}">{{ user.firstname|defaultBadge('Vorname n.v.') }}</span>
+                            <span title="Nachname: {{ user.surname }}">{{ user.surname|defaultBadge('Nachname n.v.') }}</span>
+                        </h2>
+                        <p>
+                            <i class="far fa-envelope fa-fw mr-2"
+                               title="E-Mail Adresse"></i>{{ user.email|defaultBadge('E-Mailadresse n.v.') }}
+                        </p>
+                        <p>
+                            <i class="fas fa-mobile-alt fa-fw mr-2"
+                               title="Telefonnummer"></i>{{ user.phone|defaultBadge(' n.v. ') }}
+                        </p>
+                        <h2 class="h4 d-inline-block badge badge-info" style="font-size: 100%">
+                            <i class="fas fa-chair fa-fw mr-2"
+                               title="Sitzplatz"></i>{{ user | seat }}
+                        </h2>
 
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <i class="fas fa-headset fa-fw mr-2" title="Name"></i>
-                                <h1 title="Nickname: {{ user.nickname }}"
-                                    class="h3 d-inline-block">{{ user.nickname|defaultBadge('Nickname n.v.') }}</h1>
-                                <br>
-                                <i class="fas fa-signature fa-fw mr-2" title="Name"></i>
-                                <h2 class="h4 d-inline-block">
-                                    <span title="Vorname: {{ user.firstname }}">{{ user.firstname|defaultBadge('Vorname n.v.') }}</span>
-                                    <span title="Nachname: {{ user.surname }}">{{ user.surname|defaultBadge('Nachname n.v.') }}</span>
-                                </h2>
-                                <p>
-                                    <i class="far fa-envelope fa-fw mr-2"
-                                       title="E-Mail Adresse"></i>{{ user.email|defaultBadge('E-Mailadresse n.v.') }}
-                                </p>
-                                <p>
-                                    <i class="fas fa-mobile-alt fa-fw mr-2"
-                                       title="Telefonnummer"></i>{{ user.phone|defaultBadge(' n.v. ') }}
-                                </p>
-                                <h2 class="h4 d-inline-block badge badge-info" style="font-size: 100%">
-                                    <i class="fas fa-chair fa-fw mr-2"
-                                       title="Sitzplatz"></i>{{ user | seat }}
-                                </h2>
-
-                                <h2 class="h4 d-inline-block badge {% if user is age_below(18) %}badge-danger{% else%}badge-info{% endif%} float-right" style="font-size: 100%">
-                                    <i class="fas fa-cake fa-fw mr-2"
-                                       title="Geburtsdatum"></i>
-                                    {% if user.birthdate is not empty %}
-                                        <strong>Alter: {{ user.birthdate|age }} Jahre</strong>
-                                    {% endif %}
-                                </h2>
-                            </div>
-                        </div>
+                        <h2 class="h4 d-inline-block badge {% if user is age_below(18) %}badge-danger{% else%}badge-info{% endif%} float-right" style="font-size: 100%">
+                            <i class="fas fa-cake fa-fw mr-2"
+                               title="Geburtsdatum"></i>
+                            {% if user.birthdate is not empty %}
+                                <strong>Alter: {{ user.birthdate|age }} Jahre</strong>
+                            {% endif %}
+                        </h2>
                     </div>
                 </div>
-
             </div>
             <div class="col-md-6">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                {# TODO: Show Addons for Ticket/User #}
-{#                                <i class="fa fa-plus fa-7x"></i>#}
-{#                                <div class="col">#}
-{#                                    <p>#}
-{#                                        <i class="fas fa-euro fa-fw mr-2" title="Käufer"></i>#}
-{#                                        {% if ticket.shopOrderPosition is not empty %}#}
-{#                                            <span class="d-inline-block">{{ ticket.shopOrderPosition.order.orderer | username }}</span>#}
-{#                                        {% else %}#}
-{#                                            <span class="d-inline-block text-muted">nicht gekauft</span>#}
-{#                                        {% endif %}#}
-{#                                    </p>#}
-{#                                </div>#}
+                <div class="card">
+                    <div class="card-body">
+                        <p>
+                            <i class="fas fa-euro fa-fw mr-2" title="Käufer"></i>
+                            {% if ticketBuyer is empty %}
+                                <span class="text-muted">Ticket nicht über den Shop gekauft</span>
+                            {% else %}
+                                Ticket gekauft von <strong>{{ ticketBuyer | username }}</strong>
+                            {% endif %}
+                        </p>
+                        {% if ticketBuyer is not empty and ticketBuyer.toString != user.uuid.toString %}
+                            <div class="alert alert-info" role="alert">
+                                <i class="fas fa-info-circle fa-fw mr-1"></i>
+                                Ticket wurde von einem anderen User gekauft. Addons aus dessen Bestellung werden hier nicht angezeigt.
                             </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <i class="fa fa-ticket fa-7x"></i>
-                                <div class="col">
-                                    <p>
-                                        <i class="fas fa-keyboard fa-fw mr-2" title="Code"></i>
-                                        <span title="Number: {{ ticket.code }}" class="d-inline-block text-monospace">{{ ticket.code }}</span>
-                                    </p>
-                                    <p>
-                                        <i class="fas fa-euro fa-fw mr-2" title="Käufer"></i>
-                                        {% if ticket.shopOrderPosition is not empty %}
-                                            <span class="d-inline-block">{{ ticket.shopOrderPosition.order.orderer | username }}</span>
-                                        {% else %}
-                                            <span class="d-inline-block text-muted">nicht gekauft</span>
-                                        {% endif %}
-                                    </p>
-                                    <p>
-                                        <i class="fas fa-shopping-cart fa-fw mr-2" title="Gekauft"></i>
-                                        <span class="d-inline-block">{{ ticket.createdAt | date(dateformat) }}</span>
-                                    </p>
-                                    <p>
-                                        <i class="fas fa-money-check fa-fw mr-2" title="Eingelöst"></i>
-                                        {% if ticket.redeemedAt is not empty %}
-                                            <span class="d-inline-block">{{ ticket.redeemedAt | date(dateformat) }}</span>
-                                        {% else %}
-                                            <span class="d-inline-block text-muted">nicht eingelöst</span>
-                                        {% endif %}
-                                    </p>
-                                </div>
+                        {% endif %}
+                        <h3 class="h5"><i class="fas fa-plus fa-fw mr-2"></i>Addons</h3>
+                        {% if hasOpenOrders %}
+                            <div class="alert alert-warning" role="alert">
+                                <i class="fas fa-exclamation-triangle fa-fw mr-1"></i>
+                                User hat eine offene (unbezahlte) Bestellung!
                             </div>
-                        </div>
+                        {% endif %}
+                        {% if addons is empty %}
+                            <span class="text-muted">Keine Addons bestellt</span>
+                        {% else %}
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Addon</th>
+                                    <th class="text-right">Bezahlt</th>
+                                    <th class="text-right">Unbezahlt</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for addon in addons %}
+                                    <tr{% if addon.unpaid > 0 %} class="table-warning"{% endif %}>
+                                        <td>{{ addon.name }}</td>
+                                        <td class="text-right">{{ addon.paid }}</td>
+                                        <td class="text-right">
+                                            {% if addon.unpaid > 0 %}
+                                                <span class="badge badge-warning" title="Nicht bezahlt – nicht aushändigen">{{ addon.unpaid }}</span>
+                                            {% else %}
+                                                <span class="text-muted">0</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        {% endif %}
                     </div>
                 </div>
             </div>

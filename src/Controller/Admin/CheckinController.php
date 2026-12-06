@@ -9,6 +9,7 @@ use App\Idm\IdmManager;
 use App\Exception\TicketLivecycleException;
 use App\Form\UserSelectType;
 use App\Form\UserType;
+use App\Service\ShopService;
 use App\Service\TicketService;
 use App\Service\UserService;
 use Ramsey\Uuid\Uuid;
@@ -29,15 +30,18 @@ class CheckinController extends AbstractController
 {
     private readonly TicketService $ticketService;
     private readonly UserService $userService;
+    private readonly ShopService $shopService;
     private IdmManager $manager;
 
     public function __construct(IdmManager $manager,
                                 TicketService $ticketService,
-                                UserService $userService
+                                UserService $userService,
+                                ShopService $shopService
     ){
         $this->manager = $manager;
         $this->ticketService = $ticketService;
         $this->userService = $userService;
+        $this->shopService = $shopService;
     }
 
     private function createUserSelectForm(): FormInterface
@@ -65,6 +69,29 @@ class CheckinController extends AbstractController
             'with_image' => false,
             'action' => $this->generateUrl('admin_checkin_user_verify', ['uuid' => $user->getUuid()]),
         ]);
+    }
+
+    /**
+     * Collects the addons ordered by the user, split into paid and unpaid (open) quantities.
+     *
+     * @return array<int, array{name: string, paid: int, unpaid: int}>
+     */
+    private function getUserAddons(User $user): array
+    {
+        $paid = $this->shopService->countOrderedAddons($user, paidOnly: true);
+        $notDead = $this->shopService->countOrderedAddons($user, paidOnly: false);
+
+        $result = [];
+        foreach ($this->shopService->getAddons(all: true) as $addon) {
+            $id = $addon->getId();
+            $paidCnt = (int) ($paid[$id] ?? 0);
+            $unpaidCnt = (int) ($notDead[$id] ?? 0) - $paidCnt;
+            if ($paidCnt > 0 || $unpaidCnt > 0) {
+                $result[] = ['name' => $addon->getName(), 'paid' => $paidCnt, 'unpaid' => $unpaidCnt];
+            }
+        }
+
+        return $result;
     }
 
     #[Route(path: '', name: '', methods: ['GET'])]
@@ -126,6 +153,9 @@ class CheckinController extends AbstractController
         return $this->render('admin/checkin/show.html.twig', [
             'user' => $user,
             'ticket' => $ticket,
+            'ticketBuyer' => $ticket->getShopOrderPosition()?->getOrder()?->getOrderer(),
+            'addons' => $this->getUserAddons($user),
+            'hasOpenOrders' => $this->shopService->hasOpenOrders($user),
             'ticketCheckinForm' => $ticketCheckinForm->createView(),
             'userVerifyForm' => $userVerifyForm->createView(),
         ]);
