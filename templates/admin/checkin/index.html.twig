@@ -26,15 +26,19 @@
                     </thead>
                     <tbody>
                     {% for ticket in tickets %}
-                        {% if ticket.redeemed and ticket.redeemer is seated_user %}
+                        {% if ticket.redeemed and seated[ticket.redeemer.toString()] is defined %}
                             <tr>
                                 <td class="text-nowrap text-monospace text-right">{{ ticket.id }}</td>
                                 {% if ticket.redeemed %}
                                     {% set user = users[ticket.redeemer.toString()] %}
                                     <td data-order="{{ user.nickname }}">
                                         {% for clan in user.clans %}
-                                            <a class="badge badge-pill badge-primary" href="{{ path('admin_clan_show', {'uuid' : clan.uuid }) }}"
-                                               data-toggle="ajaxModal">{{ clan.clantag }}</a>
+                                            {% if is_granted('ROLE_ADMIN_USER') %}
+                                                <a class="badge badge-pill badge-primary" href="{{ path('admin_clan_show', {'uuid' : clan.uuid }) }}"
+                                                   data-toggle="ajaxModal">{{ clan.clantag }}</a>
+                                            {% else %}
+                                                <span class="badge badge-pill badge-primary">{{ clan.clantag }}</span>
+                                            {% endif %}
                                         {% endfor %}
                                         <a href="{{ path('admin_user_show', {'uuid' : user.uuid }) }}" data-toggle="ajaxModal">{{ user.nickname }}</a>
                                     </td>

@@ -42,11 +42,6 @@
                     </div>
                     <div id="userVerifyCollapse" class="collapse{% if userVerifyOpen %} show{% endif %}" data-checkin-status-target="form">
                         <div class="card-body">
-                            {% if not userVerifyForm.vars.valid %}
-                                <div class="alert alert-error" role="alert">
-                                    {{ form_errors(userVerifyForm) }}
-                                </div>
-                            {% endif %}
                             <div data-controller="admin-checkin" data-action="submit->admin-checkin#submitForm">
                                 {{ include('admin/checkin/_form.user_verify.html.twig', {'form': userVerifyForm}) }}
                             </div>

@@ -1,4 +1,10 @@
 {{ form_start(form) }}
+{# root-level errors (e.g. invalid CSRF token); field errors are rendered by form_row #}
+{% if form.vars.errors|length > 0 %}
+    <div class="alert alert-danger" role="alert">
+        {{ form_errors(form) }}
+    </div>
+{% endif %}
 {{ form_row(form.email) }}
 {{ form_row(form.nickname) }}
 {{ form_row(form.firstname) }}

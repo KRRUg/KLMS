@@ -9,6 +9,7 @@ use App\Idm\IdmManager;
 use App\Exception\TicketLivecycleException;
 use App\Form\UserSelectType;
 use App\Form\UserType;
+use App\Service\SeatmapService;
 use App\Service\ShopService;
 use App\Service\TicketService;
 use App\Service\UserService;
@@ -31,17 +32,20 @@ class CheckinController extends AbstractController
     private readonly TicketService $ticketService;
     private readonly UserService $userService;
     private readonly ShopService $shopService;
+    private readonly SeatmapService $seatmapService;
     private IdmManager $manager;
 
     public function __construct(IdmManager $manager,
                                 TicketService $ticketService,
                                 UserService $userService,
-                                ShopService $shopService
+                                ShopService $shopService,
+                                SeatmapService $seatmapService
     ){
         $this->manager = $manager;
         $this->ticketService = $ticketService;
         $this->userService = $userService;
         $this->shopService = $shopService;
+        $this->seatmapService = $seatmapService;
     }
 
     private function createUserSelectForm(): FormInterface
@@ -126,10 +130,13 @@ class CheckinController extends AbstractController
         $uuids = array_map(fn (Ticket $t) => $t->getRedeemer(), $tickets);
         $uuids = array_filter($uuids, fn (?UuidInterface $uuid) => !empty($uuid));
         $users = $this->userService->getUsers($uuids, assoc: true);
+        // uuid string => true, for an in-memory "has a seat" lookup in the template
+        $seated = array_fill_keys(array_map(fn (UuidInterface $uuid) => $uuid->toString(), $this->seatmapService->getSeatOwners()), true);
 
         return $this->render('admin/checkin/index.html.twig', [
             'tickets' => $tickets,
             'users' => $users,
+            'seated' => $seated,
         ]);
     }
     private static function clickedIfExists(FormInterface $form, string $field): bool
@@ -153,7 +160,10 @@ class CheckinController extends AbstractController
             try {
                 switch (true) {
                     case self::clickedIfExists($form, 'punch'):
-                        $this->ticketService->punchTicket($ticket);
+                        if (!$this->ticketService->punchTicket($ticket)) {
+                            $this->addFlash('warning', "User {$user->getNickname()} ist bereits eingechecked.");
+                            return $this->redirectToRoute('admin_checkin');
+                        }
                         break;
                     default:
                         $this->addFlash('error', "Aktion konnte nicht durchgeführt werden");
