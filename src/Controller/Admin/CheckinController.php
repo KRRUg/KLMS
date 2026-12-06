@@ -6,7 +6,6 @@ use App\Entity\Ticket;
 use App\Entity\User;
 use App\Idm\Exception\PersistException;
 use App\Idm\IdmManager;
-use App\Service\KlcsConnectorService;
 use App\Exception\TicketLivecycleException;
 use App\Form\UserSelectType;
 use App\Form\UserType;
@@ -17,15 +16,12 @@ use Ramsey\Uuid\UuidInterface;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\Uuid as UuidConstraint;
 
 #[IsGranted('ROLE_ADMIN_CHECKIN')]
 #[Route(path: '/checkin', name: 'checkin')]
@@ -33,15 +29,12 @@ class CheckinController extends AbstractController
 {
     private readonly TicketService $ticketService;
     private readonly UserService $userService;
-    private KlcsConnectorService $klcsConnectorService;
     private IdmManager $manager;
 
-    public function __construct(KlcsConnectorService $klcsConnectorService,
-                                IdmManager $manager,
+    public function __construct(IdmManager $manager,
                                 TicketService $ticketService,
                                 UserService $userService
     ){
-        $this->klcsConnectorService = $klcsConnectorService;
         $this->manager = $manager;
         $this->ticketService = $ticketService;
         $this->userService = $userService;
@@ -51,22 +44,6 @@ class CheckinController extends AbstractController
     {
         $form = $this->createFormBuilder();
         $form->add('user', UserSelectType::class);
-
-        return $form->getForm();
-    }
-
-    private function createKlcsAccountBindingForm(User $user): FormInterface
-    {
-        $form = $this->createFormBuilder()
-            ->setAction($this->generateUrl('admin_checkin_klcs_create', ['uuid' => $user->getUuid()]));
-        $form->add('klcsUuid', TextType::class, [
-            'required' => true,
-            'label' => 'KLCS Account UUID (QR Code)',
-            'constraints' => [
-                new UuidConstraint(),
-                new NotBlank(),
-            ]
-            ]);
 
         return $form->getForm();
     }
@@ -145,57 +122,13 @@ class CheckinController extends AbstractController
         $ticketCheckinForm = $this->createTicketCheckinForm($ticket);
         $user = $this->ticketService->userByTicket($ticket);
         $userVerifyForm = $this->createUserVerifyForm($user);
-        $klcsAccountBindingForm = $this->createKlcsAccountBindingForm($user);
 
         return $this->render('admin/checkin/show.html.twig', [
             'user' => $user,
             'ticket' => $ticket,
-            'klcsEnabled' => $this->klcsConnectorService->isConnectorEnabled(),
             'ticketCheckinForm' => $ticketCheckinForm->createView(),
             'userVerifyForm' => $userVerifyForm->createView(),
-            'klcsAccountBindingForm' => $klcsAccountBindingForm->createView()
         ]);
-    }
-
-    #[Route(path: '/klcs/create/{uuid}', name: '_klcs_create', methods: ['POST'])]
-    public function createKlcsAccountBinding(Request $request, string $uuid): Response
-    {
-
-        if(!(Uuid::isValid(Uuid::fromString($uuid))) || empty($uuid)) {
-            throw new BadRequestHttpException('Not a valid UUID');
-        }
-        $user = $this->userService->getUsers([Uuid::fromString($uuid)])[0];
-
-        if (empty($user)) {
-            throw $this->createNotFoundException('User not found');
-        }
-
-        $form = $this->createKlcsAccountBindingForm($user);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            try {
-                $this->klcsConnectorService->createAccount($user, Uuid::fromString($form->get('klcsUuid')->getData()));
-
-                if ($request->isXmlHttpRequest()) {
-                    return new Response(null, Response::HTTP_NO_CONTENT);
-                }
-
-                // FIXME: Doesn't work on AJAX Requests
-                $this->addFlash('success', 'KLCS Account verbunden!');
-
-                return $this->redirectToRoute('admin_checkin');
-            } catch (\Exception $e) {
-                $form->get('klcsUuid')->addError(new FormError('Fehler beim Verbinden des KLCS Accounts: ' . $e->getMessage()));
-            }
-        }
-
-        return $this->render('admin/checkin/_form.klcs_binding.html.twig', [
-            'form' => $form->createView(),
-        ], new Response(
-            null,
-            $form->isSubmitted() && !$form->isValid() ? 422 : 200,
-        ));
     }
 
     #[Route(path: '/user/verify/{uuid}', name: '_user_verify', methods: ['POST'])]

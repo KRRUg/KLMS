@@ -126,7 +126,7 @@
         </div>
 
         <div class="row">
-            <div class="col-md-8">
+            <div class="col-md-12">
                 <div class="card mb-4">
                     <div class="card-header">
                         Userdaten bestätigen
@@ -148,24 +148,6 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="card mb-4">
-                    <div class="card-header">
-                        Catering Band verbinden (optional)
-                    </div>
-                    {% if klcsEnabled %}
-                    <div class="card-body" data-controller="admin-checkin" data-action="submit->admin-checkin#submitForm">
-                        {{ include('admin/checkin/_form.klcs_binding.html.twig', {'form': klcsAccountBindingForm}) }}
-                    </div>
-                    {% else %}
-                        <div class="card-body">
-                            Diese Funktion ist deaktiviert. <br/>
-                            <button type="button" disabled="disabled" class="btn btn-sm mr-1 btn-outline-dark">2) Cateringaccount anlegen
-                            </button>
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
         </div>
 
         <div class="row mb-4">
@@ -176,7 +158,7 @@
         {{ form_start(ticketCheckinForm) }}
         <div class="float-right">
             <a class="btn btn-secondary" href="{{ path('admin_checkin') }}">Abbrechen</a>
-            {{ form_widget(ticketCheckinForm.punch, {'label' : '3) Ticket einchecken'}) }}
+            {{ form_widget(ticketCheckinForm.punch, {'label' : '2) Ticket einchecken'}) }}
         </div>
         {{ form_end(ticketCheckinForm) }}
     </div>
