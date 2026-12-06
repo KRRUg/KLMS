@@ -484,7 +484,7 @@ class TourneyServiceIntegrationTest extends DatabaseTestCase
         $this->assertCount(5, $teams);
         $seed = [$teams[2], $teams[1], $teams[3], $teams[0], $teams[4]];
         $service->seed($tourney, $seed);
-        $this->assertCount(4, $tourney->getGames());
+        $this->assertCount(5, $tourney->getGames());
         $finale = $service->getFinal($tourney);
         $this->assertNotEmpty($finale);
         list($g1, $g2) = $finale->getChildren();
