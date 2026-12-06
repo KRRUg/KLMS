@@ -155,7 +155,7 @@ class TourneyRuleDoubleElimination extends TourneyRule
         return $finale;
     }
 
-    function getFinal(): ?TourneyGame
+    public function getFinal(): ?TourneyGame
     {
         foreach ($this->tourney->getGames() as $game) {
             if (is_null($game->getParent()))
@@ -173,13 +173,13 @@ class TourneyRuleDoubleElimination extends TourneyRule
         }
         $orig_finale = TourneyRuleDoubleElimination::getOriginalFinale($final);
         if ($orig_finale !== $final) {
-            $tree["Finale (Round 1)"] = [$orig_finale, 1];
-            $tree["Finale (Round 2)"] = [$final, 1];
+            $tree["Finale (Runde 1)"] = [$orig_finale, 1];
+            $tree["Finale (Runde 2)"] = [$final, 1];
         } else {
             $tree["Finale"] = [$final, 1];
         }
         $tree["Winner Bracket"] = [$orig_finale->getChild(true), -1];
-        $tree["Looser Bracket"] = [$orig_finale->getChild(false), -1];
+        $tree["Loser Bracket"] = [$orig_finale->getChild(false), -1];
         return $tree;
     }
 

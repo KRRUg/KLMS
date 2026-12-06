@@ -13,6 +13,7 @@ use App\Entity\TourneyTeam;
 use App\Entity\User;
 use App\Exception\ServiceException;
 use App\Idm\IdmManager;
+use App\Service\SettingService;
 use App\Service\TourneyService;
 use App\Tests\Integration\DatabaseTestCase;
 use LogicException;
@@ -412,7 +413,8 @@ class TourneyServiceIntegrationTest extends DatabaseTestCase
         $this->databaseTool->loadFixtures([TourneyFixture::class, UserFixtures::class]);
         $service = self::getContainer()->get(TourneyService::class);
         $tourney = $service->getVisibleTourneys()[0];
-        $service->advance($tourney);
+        // finished with open games (advance() refuses this, so set it directly)
+        $tourney->setStatus(TourneyStage::Finished);
 
         $user7 = $this->getUser(7);
 
@@ -630,6 +632,10 @@ class TourneyServiceIntegrationTest extends DatabaseTestCase
         $this->assertEquals([$g8->getWinner()], $podium[1]);
         $this->assertEquals([$g8->getLoser()], $podium[2]);
         $this->assertEquals([$g7->getLoser()], $podium[3]);
+        $this->assertSame(['Finale', 'Winner Bracket', 'Loser Bracket'], array_keys($service->getRoots($tourney)));
+
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Finished, $tourney->getStatus());
     }
 
     public function testTourneyRunDoubleEliminationTwoFinale()
@@ -665,6 +671,18 @@ class TourneyServiceIntegrationTest extends DatabaseTestCase
         $this->assertEmpty($service->getPodium($tourney));
         $new_final = $service->getFinal($tourney);
         $this->assertNotEquals($g8, $new_final);
+        $roots = $service->getRoots($tourney);
+        $this->assertSame(['Finale (Runde 1)', 'Finale (Runde 2)', 'Winner Bracket', 'Loser Bracket'], array_keys($roots));
+        $this->assertSame([$g8, 1], $roots['Finale (Runde 1)']);
+        $this->assertSame([$new_final, 1], $roots['Finale (Runde 2)']);
+        $this->assertSame([$g5, -1], $roots['Winner Bracket']);
+        $this->assertSame([$g7, -1], $roots['Loser Bracket']);
+        try {
+            $service->advance($tourney);
+            $this->fail('Tourney with unplayed second finale must not be finished.');
+        } catch (ServiceException $e) {
+            $this->assertEquals(ServiceException::CAUSE_INCORRECT_STATE, $e->getCode());
+        }
         $service->logResult($new_final, 1, 2);
 
         $podium = $service->getPodium($tourney);
@@ -723,5 +741,237 @@ class TourneyServiceIntegrationTest extends DatabaseTestCase
         $user = $this->getUser(4);
         $this->expectException(ServiceException::class);
         $service->logResultUser($g1, $user, 1,5);
+    }
+
+    private function setSetting(string $key, string $value): void
+    {
+        self::getContainer()->get(SettingService::class)->set($key, $value);
+    }
+
+    /**
+     * Seeds tourney "Chess 2v2" (5 teams) as single elimination and starts it.
+     * Returns [service, tourney, teams, [g0, g1, g2, final, smallFinal]] where g0 is the first-round game,
+     * g1 and g2 the semi-finals (g1 has g0 as child) and smallFinal the game for 3rd place (or null).
+     */
+    private function seedSingleEliminationTourney(): array
+    {
+        /** @var TourneyService $service */
+        $service = self::getContainer()->get(TourneyService::class);
+        $tourney = $service->getVisibleTourneys()[2];
+        $tourney->setMode(TourneyRules::SingleElimination);
+        $service->advance($tourney);
+
+        $teams = $tourney->getTeams()->toArray();
+        $seed = [$teams[2], $teams[1], $teams[3], $teams[0], $teams[4]];
+        $service->seed($tourney, $seed);
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Running, $tourney->getStatus());
+
+        $final = $service->getFinal($tourney);
+        list($g1, $g2) = $final->getChildren();
+        list($g0) = $g1->getChildren();
+        $smallFinal = null;
+        foreach ($tourney->getGames() as $game) {
+            if (is_null($game->getParent()) && $game !== $final) {
+                $smallFinal = $game;
+            }
+        }
+        return [$service, $tourney, $teams, [$g0, $g1, $g2, $final, $smallFinal]];
+    }
+
+    public function testTourneySeedingSingleEliminationSmallFinal()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+
+        /** @var TourneyService $service */
+        list($service, $tourney, $teams, list($g0, $g1, $g2, $final, $smallFinal)) = $this->seedSingleEliminationTourney();
+
+        $this->assertCount(5, $tourney->getGames());
+        $this->assertNotNull($smallFinal);
+        $this->assertEmpty($smallFinal->getChildren());
+        $this->assertNull($smallFinal->getTeamA());
+        $this->assertNull($smallFinal->getTeamB());
+        $this->assertFalse($smallFinal->isPending());
+
+        // the losers of the semi-finals are routed to the small final
+        $this->assertSame($smallFinal, $g1->getLoserNext());
+        $this->assertTrue($g1->isIsLoserNextA());
+        $this->assertSame($smallFinal, $g2->getLoserNext());
+        $this->assertFalse($g2->isIsLoserNextA());
+        $this->assertNull($g0->getLoserNext());
+        $this->assertNull($final->getLoserNext());
+        $this->assertNull($smallFinal->getLoserNext());
+
+        $roots = $service->getRoots($tourney);
+        $this->assertSame(['', 'Kleines Finale'], array_keys($roots));
+        $this->assertSame([$final, -1], $roots['']);
+        $this->assertSame([$smallFinal, 1], $roots['Kleines Finale']);
+    }
+
+    public function testTourneySeedingSingleEliminationSmallFinalDisabled()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+        $this->setSetting('lan.tourney.small_final', '0');
+
+        /** @var TourneyService $service */
+        list($service, $tourney, $teams, list($g0, $g1, $g2, $final, $smallFinal)) = $this->seedSingleEliminationTourney();
+
+        $this->assertCount(4, $tourney->getGames());
+        $this->assertNull($smallFinal);
+        $this->assertNull($g1->getLoserNext());
+        $this->assertNull($g2->getLoserNext());
+        $this->assertSame([''], array_keys($service->getRoots($tourney)));
+    }
+
+    public function testTourneyRunSingleEliminationSmallFinal()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+
+        /** @var TourneyService $service */
+        list($service, $tourney, $teams, list($g0, $g1, $g2, $final, $smallFinal)) = $this->seedSingleEliminationTourney();
+
+        $service->logResult($g0, 2, 1);
+        $service->logResult($g1, 0, 1);
+        $service->logResult($g2, 1, 0);
+
+        // semi-final losers are in the small final, winners in the final
+        $this->assertEquals($g1->getLoser(), $smallFinal->getTeamA());
+        $this->assertEquals($g2->getLoser(), $smallFinal->getTeamB());
+        $this->assertEquals($g1->getWinner(), $final->getTeamA());
+        $this->assertEquals($g2->getWinner(), $final->getTeamB());
+        $this->assertTrue($smallFinal->isPending());
+        $this->assertTrue($final->isPending());
+
+        // admin corrects a semi-final result: small final and final are updated
+        $service->logResult($g2, 0, 1);
+        $this->assertEquals($teams[3], $smallFinal->getTeamB());
+        $this->assertEquals($teams[1], $final->getTeamB());
+
+        // final played, small final still open: no podium yet, tourney can't be finished
+        $service->logResult($final, 3, 1);
+        $this->assertEmpty($service->getPodium($tourney));
+        try {
+            $service->advance($tourney);
+            $this->fail('Tourney with unplayed small final must not be finished.');
+        } catch (ServiceException $e) {
+            $this->assertEquals(ServiceException::CAUSE_INCORRECT_STATE, $e->getCode());
+        }
+        $this->assertEquals(TourneyStage::Running, $tourney->getStatus());
+
+        $service->logResult($smallFinal, 1, 2);
+        $podium = $service->getPodium($tourney);
+        $this->assertEquals([$final->getWinner()], $podium[1]);
+        $this->assertEquals([$final->getLoser()], $podium[2]);
+        $this->assertEquals([$smallFinal->getWinner()], $podium[3]);
+        $this->assertEquals([$teams[3]], $podium[3]);
+
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Finished, $tourney->getStatus());
+    }
+
+    public function testTourneyRunSingleEliminationWithoutSmallFinal()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+        $this->setSetting('lan.tourney.small_final', '0');
+
+        /** @var TourneyService $service */
+        list($service, $tourney, $teams, list($g0, $g1, $g2, $final, $smallFinal)) = $this->seedSingleEliminationTourney();
+
+        $service->logResult($g0, 2, 1);
+        $service->logResult($g1, 0, 1);
+        $service->logResult($g2, 1, 0);
+        $service->logResult($final, 3, 1);
+
+        // without small final, both semi-final losers share the 3rd place
+        $podium = $service->getPodium($tourney);
+        $this->assertEquals([$final->getWinner()], $podium[1]);
+        $this->assertEquals([$final->getLoser()], $podium[2]);
+        $this->assertEquals([$g1->getLoser(), $g2->getLoser()], $podium[3]);
+
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Finished, $tourney->getStatus());
+    }
+
+    public function testTourneyAdvanceIncompleteFails()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+
+        /** @var TourneyService $service */
+        list($service, $tourney) = $this->seedTestTourney();
+        $this->assertEquals(TourneyStage::Running, $tourney->getStatus());
+
+        $this->expectException(ServiceException::class);
+        $this->expectExceptionCode(ServiceException::CAUSE_INCORRECT_STATE);
+        $service->advance($tourney);
+    }
+
+    public function testTourneyRegistrationOnlyFinish()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixture::class, UserFixtures::class]);
+
+        /** @var TourneyService $service */
+        $service = self::getContainer()->get(TourneyService::class);
+        $tourney = $service->getVisibleTourneys()[2];
+        $tourney->setMode(TourneyRules::RegistrationOnly);
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Running, $tourney->getStatus());
+
+        // no games: no final, no trees, no podium
+        $this->assertNull($service->getFinal($tourney));
+        $this->assertEmpty($service->getRoots($tourney));
+        $this->assertEmpty($service->getPodium($tourney));
+
+        list($t1, $t2, $t3) = $tourney->getTeams()->toArray();
+        $service->setResult($tourney, $t1, $t2, $t3);
+        $this->assertNotNull($service->getFinal($tourney));
+        $this->assertEmpty($service->getRoots($tourney));
+        $podium = $service->getPodium($tourney);
+        $this->assertEquals([$t1], $podium[1]);
+        $this->assertEquals([$t2], $podium[2]);
+        $this->assertEquals([$t3], $podium[3]);
+
+        // a registration-only tourney can always be finished
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Finished, $tourney->getStatus());
+    }
+
+    public function testTourneyRunDoubleEliminationSingleFinale()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixtureGames::class, TourneyFixture::class, UserFixtures::class]);
+        $this->setSetting('lan.tourney.proper_double_elim', '0');
+
+        /**
+         * @var TourneyService $service
+         * @var Tourney $tourney
+         */
+        list($service, $tourney) = $this->seedTestTourney();
+
+        $g8 = $service->getFinal($tourney);
+        list($g5, $g7) = $g8->getChildren();
+        list($g3, $g2) = $g5->getChildren();
+        list($g1) = $g2->getChildren();
+        list($g6) = $g7->getChildren();
+        list($g4) = $g6->getChildren();
+        $service->logResult($g1, 1, 3);
+        $service->logResult($g3, 1, 0);
+        $service->logResult($g2, 1, 2);
+        $service->logResult($g5, 1, 0);
+        $service->logResult($g4, 1, 0);
+        $service->logResult($g6, 1, 0);
+        $service->logResult($g7, 1, 0);
+
+        // loser bracket winner wins the finale: no second finale
+        $service->logResult($g8, 1, 2);
+        $this->assertCount(8, $tourney->getGames());
+        $this->assertSame($g8, $service->getFinal($tourney));
+        $this->assertSame(['Finale', 'Winner Bracket', 'Loser Bracket'], array_keys($service->getRoots($tourney)));
+
+        $podium = $service->getPodium($tourney);
+        $this->assertEquals([$g7->getWinner()], $podium[1]);
+        $this->assertEquals([$g5->getWinner()], $podium[2]);
+        $this->assertEquals([$g7->getLoser()], $podium[3]);
+
+        $service->advance($tourney);
+        $this->assertEquals(TourneyStage::Finished, $tourney->getStatus());
     }
 }

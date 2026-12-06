@@ -23,9 +23,14 @@ class TourneyRuleSingleElimination extends TourneyRule
         while (count($list) > 1) {
             $list = array_map(fn($c) => $this->makeNode($c), array_chunk($list, 2));
         }
-        // generate small final if desired
+        // generate small final if desired; with at least four teams both semi-finals are actual games
         if ($count >= 4 && $this->settingService->get('lan.tourney.small_final')) {
-            $this->tourney->addGame(new TourneyGame());
+            $final = $list[0];
+            $smallFinal = new TourneyGame();
+            $this->tourney->addGame($smallFinal);
+            foreach ([true, false] as $isA) {
+                $final->getChild($isA)->setLoserNext($smallFinal)->setIsLoserNextA($isA);
+            }
         }
     }
 
@@ -39,16 +44,12 @@ class TourneyRuleSingleElimination extends TourneyRule
                 $parent->setTeamB($game->getWinner());
             }
 
-            // if the next game is the finale, put the loser to the small final if it exists
-            $finale = $this->getFinal();
-            if ($parent === $finale) {
-                $smallFinal = $this->getSmallFinal();
-                if (!is_null($smallFinal)) {
-                    if ($game->isChildA()) {
-                        $smallFinal->setTeamA($game->getLoser());
-                    } else {
-                        $smallFinal->setTeamB($game->getLoser());
-                    }
+            // losers of the semi-finals advance to the small final (if there is one)
+            if ($loserNext = $game->getLoserNext()) {
+                if ($game->isIsLoserNextA()) {
+                    $loserNext->setTeamA($game->getLoser());
+                } else {
+                    $loserNext->setTeamB($game->getLoser());
                 }
             }
         }
@@ -109,7 +110,7 @@ class TourneyRuleSingleElimination extends TourneyRule
 
         // find game for 3rd place
         if ($smallFinal)
-            $tree['3rd Place'] = [$smallFinal, 1];
+            $tree['Kleines Finale'] = [$smallFinal, 1];
 
         return $tree;
     }

@@ -527,6 +527,9 @@ class TourneyService extends OptimalService
                 $tourney->setStatus(TourneyStage::Running);
                 break;
             case TourneyStage::Running:
+                if (!TourneyRule::construct($tourney, $this->settings)->isCompleted()) {
+                    throw new ServiceException(ServiceException::CAUSE_INCORRECT_STATE, 'Es wurden noch nicht alle Spiele gespielt.');
+                }
                 $tourney->setStatus(TourneyStage::Finished);
                 break;
             case TourneyStage::Finished:

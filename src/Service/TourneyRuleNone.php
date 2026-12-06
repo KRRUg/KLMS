@@ -31,21 +31,22 @@ class TourneyRuleNone extends TourneyRule
 
     public function isCompleted(): bool
     {
-        throw new LogicException('invalid operation');
+        // there are no games to be played, the result is optional
+        return true;
     }
 
     public function getFinal(): ?TourneyGame
     {
-        throw new LogicException('invalid operation');
+        foreach ($this->tourney->getGames() as $game) {
+            if (is_null($game->getParent()))
+                return $game;
+        }
+        return null;
     }
 
     public function podium(): array
     {
-        $root = null;
-        foreach ($this->tourney->getGames() as $game) {
-            if (is_null($game->getParent()))
-                $root = $game;
-        }
+        $root = $this->getFinal();
         if (is_null($root) || !$root->isDone())
             return [];
         $result = array();

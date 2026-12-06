@@ -5,6 +5,8 @@ namespace App\Tests\Functional\Site;
 use App\DataFixtures\TourneyFixture;
 use App\DataFixtures\TourneyFixtureGames;
 use App\DataFixtures\UserFixtures;
+use App\Entity\TourneyRules;
+use App\Service\TourneyService;
 use App\Tests\Functional\DatabaseWebTestCase;
 use Generator;
 
@@ -595,5 +597,43 @@ class TourneyTest extends DatabaseWebTestCase
         } else {
             $this->assertSelectorExists('.team:not(.team-name)');
         }
+    }
+
+    private function seedSingleElimination(): int
+    {
+        /** @var TourneyService $service */
+        $service = static::getContainer()->get(TourneyService::class);
+        $tourney = $service->getVisibleTourneys()[2];
+        $tourney->setMode(TourneyRules::SingleElimination);
+        $service->advance($tourney); // registration -> seeding (seeds randomly)
+        $service->advance($tourney); // seeding -> running
+        return $tourney->getId();
+    }
+
+    public function testTourneyTreeSmallFinal()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixture::class, TourneyFixtureGames::class, UserFixtures::class]);
+        $id = $this->seedSingleElimination();
+
+        $crawler = $this->client->request('GET', "/tourney/{$id}");
+        $this->assertResponseIsSuccessful();
+        $tourney = $crawler->filter('.tournament');
+        $this->assertCount(2, $tourney->filter('.tree'));
+        // 4 games in the bracket, plus the small final
+        $this->assertCount(5, $tourney->filter('.match:not(.empty)'));
+        $headings = $tourney->filter('h4');
+        $this->assertCount(1, $headings);
+        $this->assertEquals('Kleines Finale', trim($headings->text()));
+    }
+
+    public function testTourneyTreeNotSeeded()
+    {
+        $this->databaseTool->loadFixtures([TourneyFixture::class, UserFixtures::class]);
+        /** @var TourneyService $service */
+        $service = static::getContainer()->get(TourneyService::class);
+        $id = $service->getVisibleTourneys()[2]->getId();
+
+        $this->client->request('GET', "/tourney/{$id}");
+        $this->assertResponseStatusCodeSame(404);
     }
 }
