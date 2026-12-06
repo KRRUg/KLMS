@@ -46,10 +46,15 @@ class TourneyRuleSingleElimination extends TourneyRule
 
             // losers of the semi-finals advance to the small final (if there is one)
             if ($loserNext = $game->getLoserNext()) {
+                $loser = $game->getLoser();
+                $currentLoser = $game->isIsLoserNextA() ? $loserNext->getTeamA() : $loserNext->getTeamB();
+                if ($currentLoser !== $loser) {
+                    $loserNext->setScoreA(null)->setScoreB(null);
+                }
                 if ($game->isIsLoserNextA()) {
-                    $loserNext->setTeamA($game->getLoser());
+                    $loserNext->setTeamA($loser);
                 } else {
-                    $loserNext->setTeamB($game->getLoser());
+                    $loserNext->setTeamB($loser);
                 }
             }
         }
