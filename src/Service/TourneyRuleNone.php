@@ -9,9 +9,9 @@ use LogicException;
 
 class TourneyRuleNone extends TourneyRule
 {
-    public function __construct(Tourney $tourney)
+    public function __construct(Tourney $tourney, SettingService $settingService)
     {
-        parent::__construct($tourney);
+        parent::__construct($tourney, $settingService);
     }
 
     public function seed(array $list): void
@@ -22,6 +22,26 @@ class TourneyRuleNone extends TourneyRule
     public function processGame(TourneyGame $game, bool $overwrite): void
     {
         throw new LogicException('invalid operation');
+    }
+
+    public function getTrees(): array
+    {
+        return [];
+    }
+
+    public function isCompleted(): bool
+    {
+        // there are no games to be played, the result is optional
+        return true;
+    }
+
+    public function getFinal(): ?TourneyGame
+    {
+        foreach ($this->tourney->getGames() as $game) {
+            if (is_null($game->getParent()))
+                return $game;
+        }
+        return null;
     }
 
     public function podium(): array
