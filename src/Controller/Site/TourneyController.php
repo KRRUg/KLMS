@@ -304,7 +304,7 @@ class TourneyController extends AbstractController
         $podiums = array();
 
         foreach ($tourneys as $tourney) {
-            $p = TourneyService::getPodium($tourney);
+            $p = $this->service->getPodium($tourney);
             if (!empty($p))
                 $podiums[$tourney->getId()] = $p;
         }
@@ -406,8 +406,8 @@ class TourneyController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $final = TourneyService::getFinal($tourney);
-        if (is_null($final)) {
+        $roots = $this->service->getRoots($tourney);
+        if (empty($roots)) {
             throw $this->createNotFoundException();
         }
 
@@ -424,9 +424,12 @@ class TourneyController extends AbstractController
             $ownTeam = $ttm->getTeam();
         }
 
-        $podium = TourneyService::getPodium($tourney);
+        $podium = $this->service->getPodium($tourney);
 
-        $calc = function(TourneyGame $root) {
+        // array of root, level to games
+        $calc = function(array $a) {
+            $root = $a[0];
+            $max_level = $a[1];
             $array = [[$root]];
             $level = 0;
             $next = true;
@@ -439,33 +442,21 @@ class TourneyController extends AbstractController
                     $array[$level][] = is_null($game) ? null : $game->getChild(true);
                     $array[$level][] = is_null($game) ? null : $game->getChild(false);
                 }
+                if ($max_level > 0 && $level > $max_level) {
+                    break;
+                }
             }
             array_pop($array);
             array_pop($array);
             return array_reverse($array);
         };
 
-        if ($tourney->getMode() == TourneyRules::DoubleElimination) {
-            $orig_finale = TourneyRuleDoubleElimination::getOriginalFinale($final);
-            if ($orig_finale !== $final) {
-                $array = [0 => [$orig_finale], 1 => [$final]];
-            } else {
-                $array = [0 => [$final]];
-            }
-            $array_winner = $calc($orig_finale->getChild(true));
-            $array_loser = $calc($orig_finale->getChild(false));
-        } else {
-            $array = $calc($final);
-            $array_loser = null;
-            $array_winner = null;
-        }
+        $trees = array_map($calc, $roots);
 
         return $this->render('site/tourney/show.html.twig', [
             'tourney' => $tourney,
             'participates' => $participates,
-            'tree_winner' => $array_winner,
-            'tree_loser' => $array_loser,
-            'tree' => $array,
+            'trees' => $trees,
             'podium' => $podium,
             'team' => $ownTeam,
         ]);
