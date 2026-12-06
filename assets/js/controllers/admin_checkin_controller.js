@@ -30,6 +30,7 @@ export default class extends Controller {
             this.statusTarget.innerHTML = checkmark;
             $errors.remove();
             $invalidFields.removeClass('is-invalid').addClass('is-valid');
+            this.dispatch('success');
         } catch (e) {
             this.statusTarget.innerHTML = 'Error!';
             this.element.innerHTML = e.responseText;

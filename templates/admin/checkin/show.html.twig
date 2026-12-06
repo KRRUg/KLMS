@@ -107,24 +107,40 @@
         </div>
 
         <div class="row">
-            <div class="col-md-12">
+            <div class="col-md-12" data-controller="checkin-status" data-action="admin-checkin:success->checkin-status#confirm">
+                <div class="alert alert-success{% if not user.personalDataConfirmed %} d-none{% endif %}" role="alert" data-checkin-status-target="confirmed">
+                    <i class="fas fa-check fa-fw mr-1"></i>
+                    Daten bereits bestätigt!
+                </div>
+                <div class="alert alert-warning{% if user.personalDataConfirmed %} d-none{% endif %}" role="alert" data-checkin-status-target="unconfirmed">
+                    <i class="fas fa-exclamation-triangle fa-fw mr-1"></i>
+                    Daten noch nicht bestätigt!
+                </div>
+                {# collapsed if the data is already confirmed, but can be opened to edit anyway #}
+                {% set userVerifyOpen = not user.personalDataConfirmed or not userVerifyForm.vars.valid %}
                 <div class="card mb-4">
-                    <div class="card-header">
+                    <div class="card-header d-flex justify-content-between align-items-center">
                         Userdaten bestätigen
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary collapse-toggle{% if not userVerifyOpen %} collapsed{% endif %}"
+                                data-toggle="collapse"
+                                data-target="#userVerifyCollapse"
+                                aria-expanded="{{ userVerifyOpen ? 'true' : 'false' }}"
+                                aria-controls="userVerifyCollapse">
+                            <span class="collapse-toggle-closed"><i class="fas fa-edit fa-fw mr-1"></i>Trotzdem bearbeiten</span>
+                            <span class="collapse-toggle-open"><i class="fas fa-chevron-up fa-fw mr-1"></i>Einklappen</span>
+                        </button>
                     </div>
-                    <div class="card-body">
-                        {% if not userVerifyForm.vars.valid %}
-                            <div class="alert alert-error" role="alert">
-                                {{ form_errors(userVerifyForm) }}
+                    <div id="userVerifyCollapse" class="collapse{% if userVerifyOpen %} show{% endif %}">
+                        <div class="card-body">
+                            {% if not userVerifyForm.vars.valid %}
+                                <div class="alert alert-error" role="alert">
+                                    {{ form_errors(userVerifyForm) }}
+                                </div>
+                            {% endif %}
+                            <div data-controller="admin-checkin" data-action="submit->admin-checkin#submitForm">
+                                {{ include('admin/checkin/_form.user_verify.html.twig', {'form': userVerifyForm}) }}
                             </div>
-                        {% endif %}
-                        {% if user.personalDataConfirmed %}
-                            <div class="alert alert-success" role="alert">
-                                Daten bereits bestätigt!
-                            </div>
-                        {% endif %}
-                        <div data-controller="admin-checkin" data-action="submit->admin-checkin#submitForm">
-                            {{ include('admin/checkin/_form.user_verify.html.twig', {'form': userVerifyForm}) }}
                         </div>
                     </div>
                 </div>
