@@ -15,7 +15,6 @@
         "doctrine/annotations": "^1.0",
         "doctrine/common": "^3",
         "doctrine/doctrine-bundle": "^2.7",
-        "doctrine/doctrine-migrations-bundle": "^3.2",
         "doctrine/orm": "^2.13",
         "eko/feedbundle": "^2.1",
         "excelwebzone/recaptcha-bundle": "^1.5",
@@ -60,7 +59,7 @@
     "require-dev": {
         "ext-sqlite3": "*",
         "doctrine/doctrine-fixtures-bundle": "^3.4",
-        "joshtronic/php-loremipsum": "^1.0",
+        "joshtronic/php-loremipsum": "^3.0",
         "liip/test-fixtures-bundle": "^2.6",
         "phpunit/phpunit": "^9.5",
         "symfony/browser-kit": "5.4.*",
