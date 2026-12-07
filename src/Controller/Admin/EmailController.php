@@ -42,7 +42,7 @@ class EmailController extends AbstractController
     #[Route(path: '', name: '')]
     public function index(Request $request): Response
     {
-        $page = strval($request->get('page'));
+        $page = strval($request->query->get('page'));
         $emails = $this->templateRepository->findAll();
         $stats = [];
         foreach ($emails as $email) {

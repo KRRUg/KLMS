@@ -30,7 +30,7 @@ class EmailController extends AbstractController
     #[Route(path: '/unsubscribe', name: 'email_unsubscribe')]
     public function unsubscribe(Request $request): Response
     {
-        $token = strval($request->get('token', ''));
+        $token = strval($request->query->get('token', ''));
         if (empty($token)) {
             return $this->redirectToRoute('news');
         }

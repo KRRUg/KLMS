@@ -76,6 +76,7 @@ class UserType extends AbstractType
             ])
             ->add('website', UrlType::class, [
                 'required' => false,
+                'default_protocol' => 'http',
             ])
             ->add('steamAccount', TextType::class, [
                 'label' => 'Steam Account',

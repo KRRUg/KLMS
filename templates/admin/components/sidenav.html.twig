@@ -1,6 +1,6 @@
 <ul class="nav flex-column">
     <li class="nav-item">
-        <a class="nav-link {% if app.request.get('_route') starts with 'admin_dashboard' %}active{% endif %}" href="{{ path('admin_dashboard') }}"><i class="fas fa-home fa-fw"></i> Dashboard </a>
+        <a class="nav-link {% if app.current_route starts with 'admin_dashboard' %}active{% endif %}" href="{{ path('admin_dashboard') }}"><i class="fas fa-home fa-fw"></i> Dashboard </a>
     </li>
     {% if is_granted('ROLE_ADMIN_NEWS') or is_granted('ROLE_ADMIN_CONTENT') or is_granted('ROLE_ADMIN_MEDIA') %}
         <li class="nav-item">
@@ -8,31 +8,31 @@
             <ul id="contentMenu" class="collapse show list-group">
                 {% if is_granted('ROLE_ADMIN_NEWS') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_news' %}active{% endif %}" href="{{ path('admin_news') }}"><i class="far fa-newspaper fa-fw"></i> News </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_news' %}active{% endif %}" href="{{ path('admin_news') }}"><i class="far fa-newspaper fa-fw"></i> News </a>
                     </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_CONTENT') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_content' %}active{% endif %}" href="{{ path('admin_content') }}"><i class="far fa-file-alt fa-fw"></i> Content </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_content' %}active{% endif %}" href="{{ path('admin_content') }}"><i class="far fa-file-alt fa-fw"></i> Content </a>
                     </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_MEDIA') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_media' %}active{% endif %}" href="{{ path('admin_media') }}"><i class="far fa-file-image fa-fw"></i> Media </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_media' %}active{% endif %}" href="{{ path('admin_media') }}"><i class="far fa-file-image fa-fw"></i> Media </a>
                     </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_CONTENT') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_teamsite' %}active{% endif %}" href="{{ path('admin_teamsite') }}"><i class="fas fa-sitemap fa-fw"></i> Teamsite </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_teamsite' %}active{% endif %}" href="{{ path('admin_teamsite') }}"><i class="fas fa-sitemap fa-fw"></i> Teamsite </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_navigation' %}active{% endif %}" href="{{ path('admin_navigation') }}"><i class="fas fa-map-signs fa-fw"></i> Navigation </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_navigation' %}active{% endif %}" href="{{ path('admin_navigation') }}"><i class="fas fa-map-signs fa-fw"></i> Navigation </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_sponsor' %}active{% endif %}" href="{{ path('admin_sponsor') }}"><i class="fas fa-coins fa-fw"></i> Sponsor </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_sponsor' %}active{% endif %}" href="{{ path('admin_sponsor') }}"><i class="fas fa-coins fa-fw"></i> Sponsor </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_setting' %}active{% endif %}" href="{{ path('admin_setting') }}"><i class="fas fa-th-large fa-fw"></i> Einstellungen </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_setting' %}active{% endif %}" href="{{ path('admin_setting') }}"><i class="fas fa-th-large fa-fw"></i> Einstellungen </a>
                     </li>
                 {% endif %}
             </ul>
@@ -43,10 +43,10 @@
             <a class="nav-link" href="#communityMenu" data-toggle="collapse"><i class="fas fa-user-friends fa-fw"></i> Community</a>
             <ul id="communityMenu" class="collapse show list-group">
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_user' %}active{% endif %}" href="{{ path('admin_user') }}"><i class="fas fa-user fa-fw"></i> User </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_user' %}active{% endif %}" href="{{ path('admin_user') }}"><i class="fas fa-user fa-fw"></i> User </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_clan' %}active{% endif %}" href="{{ path('admin_clan') }}"><i class="fas fa-users fa-fw"></i> Clan </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_clan' %}active{% endif %}" href="{{ path('admin_clan') }}"><i class="fas fa-users fa-fw"></i> Clan </a>
                 </li>
             </ul>
         </li>
@@ -57,28 +57,28 @@
             <ul id="lanMenu" class="collapse show list-group">
                 {% if is_granted('ROLE_ADMIN_PAYMENT') %}
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_shop' and 'addon' not in app.request.get('_route') %}active{% endif %}" href="{{ path('admin_shop') }}"><i class="fas fa-cart-shopping fa-fw"></i> Bestellungen </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_shop' and 'addon' not in app.current_route %}active{% endif %}" href="{{ path('admin_shop') }}"><i class="fas fa-cart-shopping fa-fw"></i> Bestellungen </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_shop_addon' %}active{% endif %}" href="{{ path('admin_shop_addon') }}"><i class="fas fa-plus fa-fw"></i> Addons </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_shop_addon' %}active{% endif %}" href="{{ path('admin_shop_addon') }}"><i class="fas fa-plus fa-fw"></i> Addons </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_payment' %}active{% endif %}" href="{{ path('admin_payment') }}"><i class="fas fa-ticket fa-fw"></i> Tickets </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_payment' %}active{% endif %}" href="{{ path('admin_payment') }}"><i class="fas fa-ticket fa-fw"></i> Tickets </a>
                 </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_CHECKIN') %}
                 <li class="nav-item">
-                    <a class="nav-link {% if app.request.get('_route') starts with 'admin_checkin' %}active{% endif %}" href="{{ path('admin_checkin') }}"><i class="fas fa-shipping-fast fa-fw"></i> Express CheckIn </a>
+                    <a class="nav-link {% if app.current_route starts with 'admin_checkin' %}active{% endif %}" href="{{ path('admin_checkin') }}"><i class="fas fa-shipping-fast fa-fw"></i> Express CheckIn </a>
                 </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_SEATMAP') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_seatmap' %}active{% endif %}" href="{{ path('admin_seatmap') }}"><i class="fas fa-chair fa-fw"></i> Seatmap </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_seatmap' %}active{% endif %}" href="{{ path('admin_seatmap') }}"><i class="fas fa-chair fa-fw"></i> Seatmap </a>
                     </li>
                 {% endif %}
                 {% if is_granted('ROLE_ADMIN_TOURNEY') %}
                     <li class="nav-item">
-                        <a class="nav-link {% if app.request.get('_route') starts with 'admin_tourney' %}active{% endif %}" href="{{ path('admin_tourney') }}"><i class="fas fa-trophy fa-fw"></i> Turniere </a>
+                        <a class="nav-link {% if app.current_route starts with 'admin_tourney' %}active{% endif %}" href="{{ path('admin_tourney') }}"><i class="fas fa-trophy fa-fw"></i> Turniere </a>
                     </li>
                 {% endif %}
             </ul>
@@ -86,12 +86,12 @@
     {% endif %}
     {% if is_granted('ROLE_ADMIN_MAIL') %}
         <li class="nav-item">
-            <a class="nav-link {% if app.request.get('_route') starts with 'admin_email' %}active{% endif %}" href="{{ path('admin_email') }}"><i class="far fa-envelope fa-fw"></i> E-Mails </a>
+            <a class="nav-link {% if app.current_route starts with 'admin_email' %}active{% endif %}" href="{{ path('admin_email') }}"><i class="far fa-envelope fa-fw"></i> E-Mails </a>
         </li>
     {% endif %}
     {% if is_granted('ROLE_ADMIN_SUPER') %}
         <li class="nav-item">
-            <a class="nav-link {% if app.request.get('_route') starts with 'admin_permission' %}active{% endif %}" href="{{ path('admin_permission') }}"><i class="fas fa-key fa-fw"></i> Berechtigungen </a>
+            <a class="nav-link {% if app.current_route starts with 'admin_permission' %}active{% endif %}" href="{{ path('admin_permission') }}"><i class="fas fa-key fa-fw"></i> Berechtigungen </a>
         </li>
     {% endif %}
 </ul>

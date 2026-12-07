@@ -67,11 +67,11 @@ class LoginUser implements UserInterface
     }
 
     /**
-     * @see UserInterface
+     * Nothing to erase: credentials are never stored on this object. Removed from UserInterface in Symfony 8.
      */
+    #[\Deprecated]
     public function eraseCredentials(): void
     {
-        // If you store any temporary, sensitive data on the user, clear it here
     }
 
     /**

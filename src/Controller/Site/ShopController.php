@@ -131,7 +131,7 @@ class ShopController extends AbstractController
     #[Route(path: '/check', name: '_check')]
     public function checkCode(Request $request): JsonResponse
     {
-        $code = $request->get('code', "");
+        $code = $request->query->get('code', "");
         $result = $this->ticketService->ticketCodeUnused($code);
         return $this->json(['result' => $result]);
     }

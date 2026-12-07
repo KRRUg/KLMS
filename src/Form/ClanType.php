@@ -36,6 +36,7 @@ class ClanType extends AbstractType
             ])
             ->add('website', UrlType::class, [
                 'required' => false,
+                'default_protocol' => 'http',
                 'label' => 'Website',
             ])
         ;

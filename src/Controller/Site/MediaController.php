@@ -29,7 +29,7 @@ class MediaController extends AbstractController
     #[Route(path: '/{name}', name: '')]
     public function getMedia(Request $request): Response
     {
-        $name = $request->get('name');
+        $name = $request->attributes->get('name');
         $media = $this->mediaRepository->findByDisplayName($name);
         if (empty($media)) {
             throw $this->createNotFoundException();

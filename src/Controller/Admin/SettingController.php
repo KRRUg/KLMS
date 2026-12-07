@@ -57,7 +57,7 @@ class SettingController extends AbstractController
     #[Route(path: '/edit', name: '_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request): Response
     {
-        $key = $request->get('key', '');
+        $key = $request->query->get('key', '');
         if (!$this->service->validKey($key)) {
             return $this->redirectToRoute('admin_setting');
         }
@@ -76,7 +76,7 @@ class SettingController extends AbstractController
                 $fb->add('text', HtmlTextareaType::class, $options);
                 break;
             case SettingType::URL:
-                $fb->add('text', UrlType::class, $options);
+                $fb->add('text', UrlType::class, $options + ['default_protocol' => 'http']);
                 break;
             case SettingType::Integer:
                 $fb->add('text', IntegerType::class, $options);

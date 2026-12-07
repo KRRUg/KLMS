@@ -22,6 +22,8 @@ framework:
 
     property_info:
         enabled: true
+        # keep the 7.x behaviour; the default changes to true in Symfony 8
+        with_constructor_extractor: false
 
     http_client:
         scoped_clients:
@@ -40,5 +42,7 @@ when@test:
             storage_factory_id: session.storage.factory.mock_file
             # the mock storage needs no handler; the native one calls ini_set() and fails once output was sent
             handler_id: null
+            # with a save_path set, Symfony 7 falls back to the native file handler
+            save_path: null
         http_client:
             mock_response_factory: App\Tests\IdmServerMock

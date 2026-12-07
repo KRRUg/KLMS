@@ -116,14 +116,14 @@ class AccountController extends AbstractController
 
     private function clearToken(Request $request)
     {
-        $token = strval($request->get('token'));
+        $token = strval($request->query->get('token'));
         $this->tokenService->clearToken($token);
     }
 
     private function checkTokenAndGetUser(Request $request, string $method, bool $removeToken = false): ?User
     {
-        $uuid = strval($request->get('user'));
-        $token = strval($request->get('token'));
+        $uuid = strval($request->query->get('user'));
+        $token = strval($request->query->get('token'));
 
         if (empty($token) || !TokenService::isValid($token)
             || empty($uuid) || !Uuid::isValid($uuid)) {
