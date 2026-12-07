@@ -9,7 +9,8 @@ security:
             id: App\Security\UserProvider
     firewalls:
         dev:
-            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
         assets:
             pattern: ^/(media|images|cache|build)/
