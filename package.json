@@ -1,19 +1,22 @@
 {
   "devDependencies": {
-    "@babel/core": "^7.17.0",
-    "@babel/preset-env": "^7.16.0",
+    "@babel/core": "^8.1.5",
+    "@babel/preset-env": "^8.1.5",
     "@hotwired/stimulus": "^3.1.0",
-    "@symfony/stimulus-bridge": "^3.2.1",
-    "@symfony/webpack-encore": "^4.0.0",
-    "core-js": "^3.23.0",
-    "dotenv-webpack": "7.0.3",
-    "file-loader": "^6.0.0",
-    "imports-loader": "^4.0.0",
+    "@symfony/stimulus-bridge": "^4.0.3",
+    "@symfony/webpack-encore": "^7.2.1",
+    "babel-plugin-polyfill-corejs3": "^1.0.0",
+    "core-js": "^3.51.0",
+    "cssnano": "^8.0.10",
+    "dotenv-webpack": "^10.0.0",
+    "imports-loader": "^5.0.0",
+    "postcss": "^8.5.34",
     "regenerator-runtime": "^0.13.9",
-    "sass": ">=1.56.1 <1.100.0",
-    "sass-loader": "^13.0.0",
-    "webpack": ">=5.104.1 <5.112.0",
-    "webpack-cli": "^4.10.0",
+    "sass": "^1.108.2",
+    "sass-loader": "^17.1.1",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.2",
+    "webpack-dev-server": "^6.2.0",
     "webpack-notifier": "^1.15.0"
   },
   "dependencies": {
@@ -48,7 +51,9 @@
   ],
   "packageManager": "yarn@1.22.21+sha1.1959a18351b811cdeedbd484a8f86c3cc3bbaf72",
   "resolutions": {
-    "@types/minimatch": "5.1.2",
     "jquery": "^3.8.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0"
   }
 }
