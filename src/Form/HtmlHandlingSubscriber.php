@@ -44,7 +44,8 @@ class HtmlHandlingSubscriber implements EventSubscriberInterface
             // otherwise $crawler->html() does crazy stuff
             $html = "<div>{$data}</div>";
             $doc->loadHTML(
-                mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'),
+                // loadHTML() assumes ISO-8859-1, so pass every non-ASCII character as a numeric entity
+                mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8'),
                 LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
             );
         } catch (ErrorException) {

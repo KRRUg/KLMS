@@ -24,7 +24,7 @@ security:
                 path: '/logout'
             remember_me:
                 secret: '%kernel.secret%'
-                lifetime: 29030400 # 1 month in seconds
+                lifetime: 2592000 # 30 days in seconds
                 path: /
                 samesite: strict
                 secure: true
