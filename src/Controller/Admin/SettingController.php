@@ -5,7 +5,7 @@ namespace App\Controller\Admin;
 use App\Form\HtmlTextareaType;
 use App\Service\SettingService;
 use App\Service\SettingType;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -17,7 +17,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Vich\UploaderBundle\Form\Type\VichFileType;
 
 #[Route(path: '/setting', name: 'setting')]
@@ -57,7 +57,7 @@ class SettingController extends AbstractController
     #[Route(path: '/edit', name: '_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request): Response
     {
-        $key = $request->get('key', '');
+        $key = $request->query->get('key', '');
         if (!$this->service->validKey($key)) {
             return $this->redirectToRoute('admin_setting');
         }
@@ -76,7 +76,7 @@ class SettingController extends AbstractController
                 $fb->add('text', HtmlTextareaType::class, $options);
                 break;
             case SettingType::URL:
-                $fb->add('text', UrlType::class, $options);
+                $fb->add('text', UrlType::class, $options + ['default_protocol' => 'http']);
                 break;
             case SettingType::Integer:
                 $fb->add('text', IntegerType::class, $options);

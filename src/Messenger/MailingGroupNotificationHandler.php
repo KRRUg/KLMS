@@ -13,10 +13,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectRepository;
 use Exception;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Messenger\Handler\MessageHandlerInterface;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
-class MailingGroupNotificationHandler implements MessageHandlerInterface
+#[AsMessageHandler]
+class MailingGroupNotificationHandler
 {
     private readonly EmailService $mailService;
     private readonly GroupService $groupService;

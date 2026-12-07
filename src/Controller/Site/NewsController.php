@@ -13,7 +13,7 @@ use Eko\FeedBundle\Item\Writer\ItemInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
 use Vich\UploaderBundle\Templating\Helper\UploaderHelper;
 
@@ -45,7 +45,7 @@ class NewsController extends AbstractController
     #[Route(path: '', name: '')]
     public function index(Request $request): Response
     {
-        $cnt = intval($request->get('cnt', 0));
+        $cnt = intval($request->query->get('cnt', 0));
         $cnt = max($cnt, NewsController::PRELOAD_NEWS_CNT);
         $news = $this->newsService->get(0, $cnt);
         $total = $this->newsService->count();
@@ -60,8 +60,8 @@ class NewsController extends AbstractController
     #[Route(path: '/cards', name: '_cards')]
     public function cards(Request $request): Response
     {
-        $offset = $request->get('offset', NewsController::PRELOAD_NEWS_CNT);
-        $count = $request->get('count', 4);
+        $offset = $request->query->get('offset', NewsController::PRELOAD_NEWS_CNT);
+        $count = $request->query->get('count', 4);
 
         $news = $this->newsService->get($offset, $count);
 

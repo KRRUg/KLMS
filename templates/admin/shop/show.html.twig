@@ -17,6 +17,13 @@
     {% endmacro %}
 
     {% set user = order.orderer | user %}
+    {% macro confirm_button(title, href, csrf_token, action="", class="primary", confirm=false) %}
+        <form method="post" action="{{ href }}" {% if confirm %} data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Sind Sie sicher?" {% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token) }}">
+            <input type="hidden" name="action" value="{{ action }}">
+            <button type="submit" class="btn btn-sm btn-{{ class }} w-100" {% if action is empty %}disabled{% endif %}>{{ title }}</button>
+        </form>
+    {% endmacro %}
     {% block modalBody %}
         {% set dateformat = "d.m.Y H:i" %}
         <div class="container-fluid">
@@ -90,13 +97,6 @@
     {% block modalFooter %}
 
         {# TODO make AJAX request to show controller and reaload only the ajaxModal and the table #}
-        {% macro confirm_button(title, href, csrf_token, action="", class="primary", confirm=false) %}
-            <form method="post" action="{{ href }}" {% if confirm %} data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Sind Sie sicher?" {% endif %}>
-                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token) }}">
-                <input type="hidden" name="action" value="{{ action }}">
-                <button type="submit" class="btn btn-sm btn-{{ class }} w-100" {% if action is empty %}disabled{% endif %}>{{ title }}</button>
-            </form>
-        {% endmacro %}
 
         {% set href = path('admin_shop_edit', {"id" : order.id}) %}
         {% if order.isOpen() %}

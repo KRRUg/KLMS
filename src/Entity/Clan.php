@@ -6,7 +6,7 @@ use App\Idm\Annotation as Idm;
 use App\Idm\Collection;
 use DateTimeInterface;
 use Ramsey\Uuid\UuidInterface;
-use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[Idm\Entity(path: '/clans', authorize: true, bulk: true)]
@@ -46,7 +46,7 @@ class Clan
     #[Groups(['read', 'write'])]
     private ?string $clantag = null;
 
-    #[Assert\Url]
+    #[Assert\Url(requireTld: false)]
     #[Groups(['read', 'write'])]
     private ?string $website = null;
 

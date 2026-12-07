@@ -7,10 +7,10 @@ use App\Entity\Media;
 use App\Exception\ServiceException;
 use App\Form\MediaType;
 use App\Service\MediaService;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
 
 #[Route(path: '/media', name: 'media')]
@@ -50,7 +50,7 @@ class MediaController extends BaseController
     #[IsGranted('ROLE_ADMIN_MEDIA')]
     public function index(Request $request): Response
     {
-        $filter = $request->get('filter', '');
+        $filter = $request->query->get('filter', '');
         $media = $this->mediaByFilter($filter);
 
         $form_upload = $this->createForm(MediaType::class);
@@ -96,7 +96,7 @@ class MediaController extends BaseController
     #[IsGranted('ROLE_ADMIN')]
     public function listJson(Request $request): Response
     {
-        $filter = $request->get('filter', '');
+        $filter = $request->query->get('filter', '');
         $media = $this->mediaByFilter($filter);
         $result = array_map(fn (Media $m) => $this->image2json($m), $media);
         return $this->apiResponse($result);

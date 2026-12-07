@@ -20,7 +20,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\UserAuthenticatorInterface;
 
 class AccountController extends AbstractController
@@ -116,14 +116,14 @@ class AccountController extends AbstractController
 
     private function clearToken(Request $request)
     {
-        $token = strval($request->get('token'));
+        $token = strval($request->query->get('token'));
         $this->tokenService->clearToken($token);
     }
 
     private function checkTokenAndGetUser(Request $request, string $method, bool $removeToken = false): ?User
     {
-        $uuid = strval($request->get('user'));
-        $token = strval($request->get('token'));
+        $uuid = strval($request->query->get('user'));
+        $token = strval($request->query->get('token'));
 
         if (empty($token) || !TokenService::isValid($token)
             || empty($uuid) || !Uuid::isValid($uuid)) {

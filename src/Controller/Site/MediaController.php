@@ -6,7 +6,7 @@ use App\Repository\MediaRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Vich\UploaderBundle\Handler\DownloadHandler;
 
 #[Route(path: '/media', name: 'media')]
@@ -29,7 +29,7 @@ class MediaController extends AbstractController
     #[Route(path: '/{name}', name: '')]
     public function getMedia(Request $request): Response
     {
-        $name = $request->get('name');
+        $name = $request->attributes->get('name');
         $media = $this->mediaRepository->findByDisplayName($name);
         if (empty($media)) {
             throw $this->createNotFoundException();

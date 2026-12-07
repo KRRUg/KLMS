@@ -43,7 +43,10 @@ abstract class DatabaseWebTestCase extends WebTestCase
 
     protected function login(string $user): void
     {
-        $csrfToken = $this->client->getContainer()->get('security.csrf.token_manager')->getToken('authenticate');
+        // fetch the token from the login form, so it is stored in the client's session
+        // (generating it outside a request has no session and throws since Symfony 6.0)
+        $crawler = $this->client->request('GET', '/login');
+        $csrfToken = $crawler->filter('input[name="_csrf_token"]')->first()->attr('value');
         $this->client->request('POST', '/login', [
             '_csrf_token' => $csrfToken,
             'username' => $user,

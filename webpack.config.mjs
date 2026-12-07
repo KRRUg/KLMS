@@ -1,5 +1,6 @@
-const Encore = require('@symfony/webpack-encore');
-const Dotenv = require('dotenv-webpack');
+import { fileURLToPath } from 'url';
+import Encore from '@symfony/webpack-encore';
+import Dotenv from 'dotenv-webpack';
 
 // Manually configure the runtime environment if not already configured yet by the "encore" command.
 // It's useful when you use tools that rely on webpack.config.js file.
@@ -70,15 +71,17 @@ Encore
     // enables hashed filenames (e.g. app.abc123.css)
     .enableVersioning(Encore.isProduction())
 
-    // configure Babel
-    // .configureBabel((config) => {
-    //     config.plugins.push('@babel/a-babel-plugin');
-    // })
+    // polyfills: Babel 8 removed useBuiltIns/corejs from preset-env, this plugin does the same ('usage' mode)
+    .configureBabel((config) => {
+        config.plugins.push([
+            fileURLToPath(import.meta.resolve('babel-plugin-polyfill-corejs3')),
+            { method: 'usage-global', version: '3.51' },
+        ]);
+    })
 
-    // enables and configure @babel/preset-env polyfills
-    .configureBabelPresetEnv((config) => {
-        config.useBuiltIns = 'usage';
-        config.corejs = '3.23';
+    // Encore 7 no longer minifies CSS by default; cssnano is what Encore used before
+    .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
+        options.minify = MinimizerPlugin.cssnanoMinify;
     })
 
     // enables Sass/SCSS support
@@ -110,7 +113,9 @@ Encore
     //copy TineMCE Skin Files
     .copyFiles({
         from: './node_modules/tinymce/skins',
-        to: 'skins/[path][name].[ext]'
+        to: 'skins/[path][name].[ext]',
+        // TinyMCE 7+ also ships the skins as .js/.ts modules; the editor only loads the .css files
+        pattern: /\.css$/
     })
     //Load .env.local Variables into JS
     .addPlugin(new Dotenv({
@@ -120,4 +125,4 @@ Encore
     }))
     ;
 
-module.exports = Encore.getWebpackConfig();
+export default await Encore.getWebpackConfig();

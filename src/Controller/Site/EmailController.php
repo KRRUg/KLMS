@@ -10,7 +10,7 @@ use App\Service\TokenService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 class EmailController extends AbstractController
 {
@@ -30,7 +30,7 @@ class EmailController extends AbstractController
     #[Route(path: '/unsubscribe', name: 'email_unsubscribe')]
     public function unsubscribe(Request $request): Response
     {
-        $token = strval($request->get('token', ''));
+        $token = strval($request->query->get('token', ''));
         if (empty($token)) {
             return $this->redirectToRoute('news');
         }
