@@ -1,11 +1,9 @@
-{% block select2_widget %}
-    {% apply spaceless %}
+{% block select2_widget -%}
     <select {{ stimulus_controller('select2', {'remoteTarget': path(remoteController)}) }} {{ block('widget_attributes') }}>
-        {% if value is not empty and value is iterable %}
-            {% for k,v in value %}
+        {%- if value is not empty and value is iterable -%}
+            {%- for k,v in value -%}
                 <option value="{{ k }}">{{ v }}</option>
-            {% endfor %}
-        {% endif %}
+            {%- endfor -%}
+        {%- endif -%}
     </select>
-    {% endapply %}
-{% endblock %}
+{%- endblock %}
