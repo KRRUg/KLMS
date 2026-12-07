@@ -1,6 +1,8 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        # nested transactions (e.g. flush() inside MailingNotificationHandler's transaction); required by DBAL 4
+        use_savepoints: true
         types:
             uuid: Ramsey\Uuid\Doctrine\UuidType
 
@@ -10,6 +12,10 @@ doctrine:
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true
+        report_fields_where_declared: true
+        # keep the current behaviour of AUTO ids on PostgreSQL (sequences); without it Doctrine warns about its defaults
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: !php/const Doctrine\ORM\Mapping\ClassMetadata::GENERATOR_TYPE_SEQUENCE
         naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
         auto_mapping: true
         mappings:

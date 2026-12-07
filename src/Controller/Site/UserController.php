@@ -14,13 +14,13 @@ use App\Service\SettingService;
 use App\Service\TicketService;
 use App\Service\TicketState;
 use Psr\Log\LoggerInterface;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 class UserController extends AbstractController
 {
@@ -45,7 +45,7 @@ class UserController extends AbstractController
         $this->logger = $logger;
     }
 
-    public function getUser(): User
+    private function getIdmUser(): User
     {
         $u = parent::getUser();
         if (!$u instanceof LoginUser) {
@@ -97,7 +97,7 @@ class UserController extends AbstractController
     #[Route(path: '/user/profile', name: 'user_profile')]
     public function userProfile(): Response
     {
-        $user = $this->getUser();
+        $user = $this->getIdmUser();
 
         return $this->render('site/user/show.html.twig', [
             'user' => $user,
@@ -110,7 +110,7 @@ class UserController extends AbstractController
         $user = $this->userRepo->findOneById($uuid);
 
         if ($this->isGranted('IS_AUTHENTICATED_REMEMBERED')
-            && $user === $this->getUser()) {
+            && $user === $this->getIdmUser()) {
             return $this->redirectToRoute('user_profile');
         }
 
@@ -123,7 +123,7 @@ class UserController extends AbstractController
     #[Route(path: '/user/profile/edit/pw', name: 'user_profile_edit_pw')]
     public function userProfileEditPw(Request $request): Response
     {
-        $user = $this->getUser();
+        $user = $this->getIdmUser();
 
         $form = $this->createFormBuilder($user)
             ->add('oldPassword', PasswordType::class, [
@@ -174,7 +174,7 @@ class UserController extends AbstractController
     #[Route(path: '/user/profile/edit', name: 'user_profile_edit')]
     public function userProfileEdit(Request $request): Response
     {
-        $user = $this->getUser();
+        $user = $this->getIdmUser();
 
         $form = $this->createForm(UserType::class, $user);
         $form->handleRequest($request);

@@ -6,13 +6,30 @@
 } %}
 {# TODO check https://stackoverflow.com/questions/19528173/bootstrap-open-another-modal-in-modal #}
     {% from 'site/tourney/show.html.twig' import teamname, teamnameA, teamnameB %}
+    {% macro unregister_team(team, token) %}
+        <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Wirklich abmelden?" method="post" action="{{ path('admin_tourney_remove_team', {'id' : team.id}) }}" class="d-inline-block">
+            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+        </form>
+    {% endmacro %}
+    {% macro advance_button(text, tourney, token) %}
+        <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Turnier wirklich in die nächste Phase bringen?" method="post" action="{{ path('admin_tourney_advance', {'id' : tourney.id}) }}" class="d-inline-block">
+            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+            <button type="submit" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-circle-right"></i> {{ text }}</button>
+        </form>
+    {% endmacro %}
+    {% macro back_button(text, tourney, token) %}
+        <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Turnier wirklich in die letzte Phase zurückbringen? Änderungen der aktuellen Phase werden gelöscht!" method="post" action="{{ path('admin_tourney_back', {'id' : tourney.id}) }}" class="d-inline-block">
+            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+            <button type="submit" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-circle-left"></i> {{ text }}</button>
+        </form>
+    {% endmacro %}
+    {% macro tourney_tree_link(tourney) %}
+        {% if tourney.mode.hasTree %}
+        <a class="btn btn-outline-dark btn-sm" href="{{ path('tourney_show', {'id' : tourney.id}) }}" target="_blank"><i class="fa-solid fa-tree"></i> Baum anzeigen</a>
+        {% endif %}
+    {% endmacro %}
     {% block modalBody %}
-        {% macro unregister_team(team, token) %}
-            <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Wirklich abmelden?" method="post" action="{{ path('admin_tourney_remove_team', {'id' : team.id}) }}" class="d-inline-block">
-                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
-            </form>
-        {% endmacro %}
         {% if not tourney.canHaveTeams %}
             <span class="text-muted text-center">Dieses Turnier hat noch keine Details.</span>
         {% else %}
@@ -78,23 +95,6 @@
     {% endblock %}
 
     {% block modalFooter %}
-        {% macro advance_button(text, tourney, token) %}
-            <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Turnier wirklich in die nächste Phase bringen?" method="post" action="{{ path('admin_tourney_advance', {'id' : tourney.id}) }}" class="d-inline-block">
-                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                <button type="submit" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-circle-right"></i> {{ text }}</button>
-            </form>
-        {% endmacro %}
-        {% macro back_button(text, tourney, token) %}
-            <form data-toggle="confirmModal" data-modal-title="Bestätigen" data-modal-text="Turnier wirklich in die letzte Phase zurückbringen? Änderungen der aktuellen Phase werden gelöscht!" method="post" action="{{ path('admin_tourney_back', {'id' : tourney.id}) }}" class="d-inline-block">
-                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
-                <button type="submit" class="btn btn-sm btn-danger"><i class="fa-solid fa-arrow-circle-left"></i> {{ text }}</button>
-            </form>
-        {% endmacro %}
-        {% macro tourney_tree_link(tourney) %}
-            {% if tourney.mode.hasTree %}
-            <a class="btn btn-outline-dark btn-sm" href="{{ path('tourney_show', {'id' : tourney.id}) }}" target="_blank"><i class="fa-solid fa-tree"></i> Baum anzeigen</a>
-            {% endif %}
-        {% endmacro %}
         {% set TourneyStage = enum('\\App\\Entity\\TourneyStage') %}
         {% if tourney.status == TourneyStage.Created %}
             {{ _self.advance_button('Registrierung starten', tourney, csrf_token_advance) }}

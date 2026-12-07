@@ -41,12 +41,6 @@ class UserProvider implements UserProviderInterface
         $user->addRoles($roles);
     }
 
-    public function loadUserByUsername(string $username): UserInterface
-    {
-        // TODO remove me after upgrade to Symfony 6
-        return $this->loadUserByIdentifier($username);
-    }
-
     /**
      * @see UserProviderInterface
      */

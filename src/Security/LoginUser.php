@@ -75,29 +75,11 @@ class LoginUser implements UserInterface
     }
 
     /**
-     * @see UserInterface
+     * Passwords are checked by the IDM. Keep this method: remember_me signs its cookies with the
+     * "password" property by default and fails if the user class has no such property.
      */
     public function getPassword(): ?string
     {
-        // TODO remove me after upgrade to Symfony 6
         return null;
-    }
-
-    /**
-     * @see UserInterface
-     */
-    public function getSalt(): ?string
-    {
-        // TODO remove me after upgrade to Symfony 6
-        return null;
-    }
-
-    /**
-     * @see UserInterface
-     */
-    public function getUsername(): string
-    {
-        // TODO remove me after upgrade to Symfony 6
-        return $this->getUserIdentifier();
     }
 }
