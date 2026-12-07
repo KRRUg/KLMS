@@ -21,24 +21,41 @@ export default class extends Controller {
             'Erfolgreich! ' +
             '<i class="fas fa-check" style="color: LimeGreen;"></i></a>'
 
+        const showError = (message) => {
+            // keep the form and the entered data, so the user can retry
+            this.statusTarget.innerHTML = `<span class="text-danger">${message}</span>`;
+        };
+
+        let response;
         try {
-            const response = await $.ajax({
+            // Only an explicit JSON answer counts as success. If the session expired, the request is
+            // redirected to the (HTML) login page with status 200, which fails to parse as JSON.
+            response = await $.ajax({
                 url: $form.prop('action'),
                 method: $form.prop('method'),
                 data: $form.serialize(),
+                dataType: 'json',
             });
-            this.statusTarget.innerHTML = checkmark;
-            $errors.remove();
-            $invalidFields.removeClass('is-invalid').addClass('is-valid');
-            this.dispatch('success', {detail: {html: response}});
         } catch (e) {
             if (e.status === 422 && e.responseText) {
                 // validation failed: the response is the re-rendered form with the errors
                 this.element.innerHTML = e.responseText;
+            } else if (e.status === 200) {
+                // not JSON, most likely the login page
+                showError('Daten wurden nicht gespeichert. Sitzung abgelaufen? Bitte Seite neu laden und erneut anmelden.');
             } else {
-                // network or server error: keep the form and the entered data, so the user can retry
-                this.statusTarget.innerHTML = '<span class="text-danger">Fehler beim Speichern, bitte erneut versuchen.</span>';
+                showError('Fehler beim Speichern, bitte erneut versuchen.');
             }
+            return;
         }
+
+        if (response?.confirmed !== true) {
+            showError('Daten wurden nicht bestätigt, bitte erneut versuchen.');
+            return;
+        }
+        this.statusTarget.innerHTML = checkmark;
+        $errors.remove();
+        $invalidFields.removeClass('is-invalid').addClass('is-valid');
+        this.dispatch('success', {detail: {html: response.html}});
     }
 }

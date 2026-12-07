@@ -9,13 +9,28 @@ import $ from 'jquery';
 export default class extends Controller {
     static targets = []
 
-    // Add the controller to the Container around the DataTable to autofocus the search input
+    // Add the controller to the Container around the DataTable to autofocus the search input once.
     connect() {
-        const $table = $(this.element).find('table');
-        const dom = this.element
-        $($table).on('draw.dt', function () {
-            const $searchElement = $(dom).find('div.dataTables_filter input[type=search]');
-            $searchElement.focus();
-        });
+        // As the controller is lazy, the DataTable may already be initialized (admin.js builds it on DOM ready).
+        if (this.focusSearch()) {
+            return;
+        }
+        this.onInit = () => this.focusSearch();
+        $(this.element).find('table').one('init.dt', this.onInit);
+    }
+
+    disconnect() {
+        if (this.onInit) {
+            $(this.element).find('table').off('init.dt', this.onInit);
+        }
+    }
+
+    focusSearch() {
+        const $search = $(this.element).find('div.dataTables_filter input[type=search]');
+        if ($search.length === 0) {
+            return false;
+        }
+        $search.trigger('focus');
+        return true;
     }
 }

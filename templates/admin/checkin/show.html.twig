@@ -5,12 +5,6 @@
 {% block main %}
     {% set data = ticketCheckinForm.vars.data %}
     <div class="clearfix mb-4" data-controller="checkin-status" data-action="admin-checkin:success->checkin-status#confirm">
-        {% if not ticketCheckinForm.vars.valid %}
-            <div class="alert alert-error">
-                {{ form_errors(ticketCheckinForm) }}
-            </div>
-        {% endif %}
-
         <div class="row mb-4" data-checkin-status-target="topCards">
             {{ include('admin/checkin/_top_cards.html.twig') }}
         </div>

@@ -350,9 +350,21 @@ class IdmServerMock
         }
     }
 
-    public function getLastRequest(): IdmServerMockRequest
+    public function getLastRequest(string $method = ''): IdmServerMockRequest
     {
-        return $this->lastRequest;
+        if (empty($method)) {
+            return $this->lastRequest;
+        }
+
+        return end($this->requests[$method]);
+    }
+
+    /**
+     * Overwrites fields of a mocked user, e.g. to simulate data stored before a validation rule existed.
+     */
+    public function setUserData(string $uuid, array $data): void
+    {
+        $this->users[$uuid] = array_merge($this->users[$uuid], $data);
     }
 
     public function getInvalidCalls(): int

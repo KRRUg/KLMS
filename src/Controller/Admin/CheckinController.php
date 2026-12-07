@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Controller\BaseController;
 use App\Entity\Ticket;
 use App\Entity\User;
 use App\Idm\Exception\PersistException;
@@ -16,7 +17,6 @@ use App\Service\UserService;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -24,24 +24,31 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[IsGranted('ROLE_ADMIN_CHECKIN')]
 #[Route(path: '/checkin', name: 'checkin')]
-class CheckinController extends AbstractController
+class CheckinController extends BaseController
 {
     private readonly TicketService $ticketService;
     private readonly UserService $userService;
     private readonly ShopService $shopService;
     private readonly SeatmapService $seatmapService;
+    private readonly ValidatorInterface $validator;
     private IdmManager $manager;
 
     public function __construct(IdmManager $manager,
                                 TicketService $ticketService,
                                 UserService $userService,
                                 ShopService $shopService,
-                                SeatmapService $seatmapService
+                                SeatmapService $seatmapService,
+                                ValidatorInterface $validator,
+                                SerializerInterface $serializer
     ){
+        parent::__construct($serializer);
         $this->manager = $manager;
+        $this->validator = $validator;
         $this->ticketService = $ticketService;
         $this->userService = $userService;
         $this->shopService = $shopService;
@@ -60,7 +67,7 @@ class CheckinController extends AbstractController
     {
         $form = $this->createFormBuilder()
             ->setAction($this->generateUrl('admin_checkin_update', ['id' => $ticket->getId()]));
-                $form->add('punch', SubmitType::class);
+        $form->add('punch', SubmitType::class);
 
         return $form->getForm();
     }
@@ -77,6 +84,10 @@ class CheckinController extends AbstractController
             'disable_on_lock' => false,
             'with_image' => false,
             'action' => $this->generateUrl('admin_checkin_user_verify', ['uuid' => $user->getUuid()]),
+            // The User is not validated as a whole: a stored value of a field that is not part of this
+            // form (e.g. an old phone number) would block saving without a way to fix it here.
+            // The edited fields are validated by validateUserVerifyFields() instead.
+            'validation_groups' => false,
         ]);
         foreach ($form->all() as $name => $child) {
             if (!in_array($name, self::USER_VERIFY_FIELDS, true)) {
@@ -85,6 +96,27 @@ class CheckinController extends AbstractController
         }
 
         return $form;
+    }
+
+    /**
+     * Validates the properties of the User that the verify form edits, adding errors to the fields.
+     */
+    private function validateUserVerifyFields(FormInterface $form, User $user): void
+    {
+        foreach (self::USER_VERIFY_FIELDS as $field) {
+            if (!$form->has($field) || $form->get($field)->isDisabled()) {
+                continue;
+            }
+            foreach ($this->validator->validateProperty($user, $field) as $violation) {
+                $form->get($field)->addError(new FormError(
+                    $violation->getMessage(),
+                    $violation->getMessageTemplate(),
+                    $violation->getParameters(),
+                    $violation->getPlural(),
+                    $violation,
+                ));
+            }
+        }
     }
 
     /**
@@ -155,30 +187,32 @@ class CheckinController extends AbstractController
 
         $form = $this->createTicketCheckinForm($ticket);
         $form->handleRequest($request);
-        $error = "";
-        if ($form->isSubmitted() && $form->isValid()) {
-            try {
-                switch (true) {
-                    case self::clickedIfExists($form, 'punch'):
-                        if (!$this->ticketService->punchTicket($ticket)) {
-                            $this->addFlash('warning', "User {$user->getNickname()} ist bereits eingechecked.");
-                            return $this->redirectToRoute('admin_checkin');
-                        }
-                        break;
-                    default:
-                        $this->addFlash('error', "Aktion konnte nicht durchgeführt werden");
-                        return $this->redirectToRoute('admin_checkin');
-                }
-            } catch (TicketLivecycleException $exception) {
-                $this->addFlash('error', "Aktion konnte nicht durchgeführt werden ({$exception->getMessage()}).");
-                return $this->redirectToRoute('admin_checkin');
-            }
-            if (!empty($error)) {
-                $this->addFlash('error', $error);
-            } else {
-                $this->addFlash('success', "User " . $user->getNickname() . " erfolgreich eingechecked!");
-            }
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            $this->addFlash('error', 'Aktion konnte nicht durchgeführt werden, bitte erneut versuchen.');
+            return $this->redirectToRoute('admin_checkin_show', ['id' => $ticket->getId()]);
         }
+        if (!$user->getPersonalDataConfirmed()) {
+            $this->addFlash('error', "Die Daten von User {$user->getNickname()} sind noch nicht bestätigt. Bitte zuerst die Userdaten bestätigen.");
+            return $this->redirectToRoute('admin_checkin_show', ['id' => $ticket->getId()]);
+        }
+
+        try {
+            switch (true) {
+                case self::clickedIfExists($form, 'punch'):
+                    if (!$this->ticketService->punchTicket($ticket)) {
+                        $this->addFlash('warning', "User {$user->getNickname()} ist bereits eingechecked.");
+                        return $this->redirectToRoute('admin_checkin');
+                    }
+                    break;
+                default:
+                    $this->addFlash('error', "Aktion konnte nicht durchgeführt werden");
+                    return $this->redirectToRoute('admin_checkin');
+            }
+        } catch (TicketLivecycleException $exception) {
+            $this->addFlash('error', "Aktion konnte nicht durchgeführt werden ({$exception->getMessage()}).");
+            return $this->redirectToRoute('admin_checkin');
+        }
+        $this->addFlash('success', "User " . $user->getNickname() . " erfolgreich eingechecked!");
 
         return $this->redirectToRoute('admin_checkin');
     }
@@ -205,7 +239,6 @@ class CheckinController extends AbstractController
     #[Route(path: '/user/verify/{uuid}', name: '_user_verify', methods: ['POST'])]
     public function verifyUser(Request $request, string $uuid): Response
     {
-
         if (!Uuid::isValid($uuid)) {
             throw new BadRequestHttpException('Not a valid UUID');
         }
@@ -214,6 +247,11 @@ class CheckinController extends AbstractController
         if (empty($user)) {
             throw $this->createNotFoundException('User not found');
         }
+        // Check-in admins may only edit attendees, i.e. users who redeemed a ticket.
+        $ticket = $this->ticketService->getTicketUser($user);
+        if (is_null($ticket)) {
+            throw $this->createNotFoundException('User has no ticket');
+        }
 
         $form = $this->createUserVerifyForm($user);
         // Saving this form always confirms the data. Submit the flag with the form (instead of setting it
@@ -221,6 +259,7 @@ class CheckinController extends AbstractController
         $data = $request->request->all($form->getName());
         $data['personalDataConfirmed'] = '1';
         $form->submit($data);
+        $this->validateUserVerifyFields($form, $user);
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
@@ -229,9 +268,12 @@ class CheckinController extends AbstractController
                 $this->manager->flush();
 
                 if ($request->isXmlHttpRequest()) {
-                    // return the updated top cards, so the page can refresh them without reload
-                    $ticket = $this->ticketService->getTicketUser($user);
-                    return $this->render('admin/checkin/_top_cards.html.twig', $this->getTopCardsParams($user, $ticket));
+                    // Explicit JSON success response: the page refreshes the top cards without reload. Any other
+                    // response (e.g. the login page after a redirect, if the session expired) is treated as failure.
+                    return $this->json([
+                        'confirmed' => (bool) $user->getPersonalDataConfirmed(),
+                        'html' => $this->renderView('admin/checkin/_top_cards.html.twig', $this->getTopCardsParams($user, $ticket)),
+                    ]);
                 }
 
                 $this->addFlash('success', 'User erfolgreich bearbeitet!');

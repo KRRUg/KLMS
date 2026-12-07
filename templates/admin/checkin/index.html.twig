@@ -1,6 +1,6 @@
 {% extends 'admin/adminBase.html.twig' %}
 
-{% block title %}Einzahlungen - KLMS - Admin{% endblock %}
+{% block title %}Express CheckIn - KLMS - Admin{% endblock %}
 {% block siteheading %}<i class="fas fa-shipping-fast"></i> Express CheckIn{% endblock %}
 {% block main %}
     <div class="row">
@@ -26,11 +26,11 @@
                     </thead>
                     <tbody>
                     {% for ticket in tickets %}
-                        {% if ticket.redeemed and seated[ticket.redeemer.toString()] is defined %}
+                        {% if ticket.redeemed %}
+                            {% set user = users[ticket.redeemer.toString()] ?? null %}
                             <tr>
                                 <td class="text-nowrap text-monospace text-right">{{ ticket.id }}</td>
-                                {% if ticket.redeemed %}
-                                    {% set user = users[ticket.redeemer.toString()] %}
+                                {% if user is not null %}
                                     <td data-order="{{ user.nickname }}">
                                         {% for clan in user.clans %}
                                             {% if is_granted('ROLE_ADMIN_USER') %}
@@ -43,24 +43,26 @@
                                         <a href="{{ path('admin_user_show', {'uuid' : user.uuid }) }}" data-toggle="ajaxModal">{{ user.nickname }}</a>
                                     </td>
                                     <td>{{ user.firstname }} {{ user.surname }}</td>
-                                    <td data-order="{{ user.birthdate|date('U')  }}">{{ user.birthdate is empty ? "" : user.birthdate|date('d.m.Y') }}</td>
+                                    <td data-order="{{ user.birthdate is empty ? '' : user.birthdate|date('U') }}">{{ user.birthdate is empty ? "" : user.birthdate|date('d.m.Y') }}</td>
+                                {% else %}
+                                    {# redeemer no longer exists in the IDM #}
+                                    <td data-order=""><span class="text-muted">Unbekannter User</span></td>
+                                    <td></td>
+                                    <td data-order=""></td>
                                 {% endif %}
                                 <td>
-                                    {% if ticket.isRedeemed() %}
-                                        {% if ticket.isPunched() %}
-                                            <span class="badge badge-success">Checked-In</span>
-                                        {% endif %}
-
-                                        {% set user = ticket.redeemer | user %}
-                                        {% if user is age_below(18) %}
-                                            <span class="badge badge-danger">U18</span>
-                                        {% endif %}
-                                    {% else %}
-                                        <span class="badge badge-secondary">Offen</span>
+                                    {% if ticket.isPunched() %}
+                                        <span class="badge badge-success">Checked-In</span>
+                                    {% endif %}
+                                    {% if seated[ticket.redeemer.toString()] is not defined %}
+                                        <span class="badge badge-secondary">Kein Sitzplatz</span>
+                                    {% endif %}
+                                    {% if user is not null and user is age_below(18) %}
+                                        <span class="badge badge-danger">U18</span>
                                     {% endif %}
                                 </td>
                                 <td>
-                                    {% if not ticket.isPunched() %}
+                                    {% if not ticket.isPunched() and user is not null %}
                                         <a class="btn btn-sm btn-outline-dark text-nowrap" href="{{ path('admin_checkin_show', {'id' : ticket.id}) }}">
                                             <i class="fas fa-ticket"></i> CheckIn
                                         </a>
