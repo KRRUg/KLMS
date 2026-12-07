@@ -113,7 +113,9 @@ Encore
     //copy TineMCE Skin Files
     .copyFiles({
         from: './node_modules/tinymce/skins',
-        to: 'skins/[path][name].[ext]'
+        to: 'skins/[path][name].[ext]',
+        // TinyMCE 7+ also ships the skins as .js/.ts modules; the editor only loads the .css files
+        pattern: /\.css$/
     })
     //Load .env.local Variables into JS
     .addPlugin(new Dotenv({

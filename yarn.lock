@@ -3778,10 +3778,10 @@ tinyglobby@^0.2.17:
     fdir "^6.5.0"
     picomatch "^4.0.4"
 
-tinymce@^5.2.1:
-  version "5.10.9"
-  resolved "https://registry.yarnpkg.com/tinymce/-/tinymce-5.10.9.tgz#1dfacb3231c71a688d90ff44a0b3f2e91b3b9edf"
-  integrity sha512-5bkrors87X9LhYX2xq8GgPHrIgJYHl87YNs+kBcjQ5I3CiUgzo/vFcGvT3MZQ9QHsEeYMhYO6a5CLGGffR8hMg==
+tinymce@^8.11.1:
+  version "8.11.1"
+  resolved "https://registry.yarnpkg.com/tinymce/-/tinymce-8.11.1.tgz#e25d01456d3ac91478773dcc362f205399e036b1"
+  integrity sha512-R4OgKA0GPBNK9ct6jNamgjeexs8BV/MTdwJnO/+0KT9zNBQ2+HS+KjM6NWihge4TMuLd3YEBq+nlVOK5EK6gCA==
 
 tmp@^0.2.7:
   version "0.2.7"
