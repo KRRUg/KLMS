@@ -1,0 +1,91 @@
+{# Top row of the check-in page. Needs: user, ticketBuyer, addons, hasOpenOrders (see CheckinController::getTopCardsParams) #}
+<div class="col-md-6 mb-3 mb-md-0">
+    <div class="card">
+        <div class="card-body">
+            <i class="fas fa-headset fa-fw mr-2" title="Name"></i>
+            <h1 title="Nickname: {{ user.nickname }}"
+                class="h3 d-inline-block">{{ user.nickname|defaultBadge('Nickname n.v.') }}</h1>
+            <br>
+            <i class="fas fa-signature fa-fw mr-2" title="Name"></i>
+            <h2 class="h4 d-inline-block">
+                <span title="Vorname: {{ user.firstname }}">{{ user.firstname|defaultBadge('Vorname n.v.') }}</span>
+                <span title="Nachname: {{ user.surname }}">{{ user.surname|defaultBadge('Nachname n.v.') }}</span>
+            </h2>
+            <p>
+                <i class="far fa-envelope fa-fw mr-2"
+                   title="E-Mail Adresse"></i>{{ user.email|defaultBadge('E-Mailadresse n.v.') }}
+            </p>
+            <p>
+                <i class="fas fa-mobile-alt fa-fw mr-2"
+                   title="Telefonnummer"></i>{{ user.phone|defaultBadge(' n.v. ') }}
+            </p>
+            <h2 class="h4 d-inline-block badge badge-info" style="font-size: 100%">
+                <i class="fas fa-chair fa-fw mr-2"
+                   title="Sitzplatz"></i>{{ user | seat }}
+            </h2>
+
+            <h2 class="h4 d-inline-block badge {% if user is age_below(18) %}badge-danger{% else%}badge-info{% endif%} float-right" style="font-size: 100%">
+                <i class="fas fa-cake fa-fw mr-2"
+                   title="Geburtsdatum"></i>
+                {% if user.birthdate is not empty %}
+                    <strong>Alter: {{ user.birthdate|age }} Jahre</strong>
+                {% endif %}
+            </h2>
+        </div>
+    </div>
+</div>
+<div class="col-md-6">
+    <div class="card">
+        <div class="card-body">
+            <p>
+                <i class="fas fa-euro fa-fw mr-2" title="Käufer"></i>
+                {% if ticketBuyer is empty %}
+                    <span class="text-muted">Ticket nicht über den Shop gekauft</span>
+                {% else %}
+                    Ticket gekauft von <strong>{{ ticketBuyer | username }}</strong>
+                {% endif %}
+            </p>
+            {% if ticketBuyer is not empty and ticketBuyer.toString != user.uuid.toString %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle fa-fw mr-1"></i>
+                    Ticket wurde von einem anderen User gekauft. Addons aus dessen Bestellung werden hier nicht angezeigt.
+                </div>
+            {% endif %}
+            <h3 class="h5"><i class="fas fa-plus fa-fw mr-2"></i>Addons</h3>
+            {% if hasOpenOrders %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-triangle fa-fw mr-1"></i>
+                    User hat eine offene (unbezahlte) Bestellung!
+                </div>
+            {% endif %}
+            {% if addons is empty %}
+                <span class="text-muted">Keine Addons bestellt</span>
+            {% else %}
+                <table class="table table-sm mb-0">
+                    <thead>
+                    <tr>
+                        <th>Addon</th>
+                        <th class="text-right">Bezahlt</th>
+                        <th class="text-right">Unbezahlt</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for addon in addons %}
+                        <tr{% if addon.unpaid > 0 %} class="table-warning"{% endif %}>
+                            <td>{{ addon.name }}</td>
+                            <td class="text-right">{{ addon.paid }}</td>
+                            <td class="text-right">
+                                {% if addon.unpaid > 0 %}
+                                    <span class="badge badge-warning" title="Nicht bezahlt – nicht aushändigen">{{ addon.unpaid }}</span>
+                                {% else %}
+                                    <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    </div>
+</div>

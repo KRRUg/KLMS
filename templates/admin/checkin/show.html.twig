@@ -1,0 +1,60 @@
+{% extends 'admin/adminBase.html.twig' %}
+
+{% block title %}KLMS - Admin{% endblock %}
+{% block siteheading %}<i class="fas fa-shipping-fast"></i> Express CheckIn{% endblock %}
+{% block main %}
+    {% set data = ticketCheckinForm.vars.data %}
+    <div class="clearfix mb-4" data-controller="checkin-status" data-action="admin-checkin:success->checkin-status#confirm">
+        <div class="row mb-4" data-checkin-status-target="topCards">
+            {{ include('admin/checkin/_top_cards.html.twig') }}
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="alert alert-success{% if not user.personalDataConfirmed %} d-none{% endif %}" role="alert" data-checkin-status-target="confirmed">
+                    <i class="fas fa-check fa-fw mr-1"></i>
+                    Daten bereits bestätigt!
+                </div>
+                <div class="alert alert-warning{% if user.personalDataConfirmed %} d-none{% endif %}" role="alert" data-checkin-status-target="unconfirmed">
+                    <i class="fas fa-exclamation-triangle fa-fw mr-1"></i>
+                    Daten noch nicht bestätigt!
+                </div>
+                {# collapsed if the data is already confirmed, but can be opened to edit anyway #}
+                {% set userVerifyOpen = not user.personalDataConfirmed or not userVerifyForm.vars.valid %}
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        Userdaten bestätigen
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary collapse-toggle{% if not userVerifyOpen %} collapsed{% endif %}"
+                                data-toggle="collapse"
+                                data-target="#userVerifyCollapse"
+                                aria-expanded="{{ userVerifyOpen ? 'true' : 'false' }}"
+                                aria-controls="userVerifyCollapse">
+                            <span class="collapse-toggle-closed"><i class="fas fa-edit fa-fw mr-1"></i>Trotzdem bearbeiten</span>
+                            <span class="collapse-toggle-open"><i class="fas fa-chevron-up fa-fw mr-1"></i>Einklappen</span>
+                        </button>
+                    </div>
+                    <div id="userVerifyCollapse" class="collapse{% if userVerifyOpen %} show{% endif %}" data-checkin-status-target="form">
+                        <div class="card-body">
+                            <div data-controller="admin-checkin" data-action="submit->admin-checkin#submitForm">
+                                {{ include('admin/checkin/_form.user_verify.html.twig', {'form': userVerifyForm}) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col">
+            </div>
+        </div>
+        <hr>
+        {{ form_start(ticketCheckinForm) }}
+        <div class="float-right">
+            <a class="btn btn-secondary" href="{{ path('admin_checkin') }}">Abbrechen</a>
+            {{ form_widget(ticketCheckinForm.punch, {'label' : 'Ticket einchecken'}) }}
+        </div>
+        {{ form_end(ticketCheckinForm) }}
+    </div>
+{% endblock %}

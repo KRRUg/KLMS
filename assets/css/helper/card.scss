@@ -50,3 +50,10 @@
     @extend .card-body;
     padding: 0.3rem;
 }
+
+// Toggle button for Bootstrap collapse with a label per state.
+// Bootstrap sets .collapsed on the trigger while the target is closed.
+.collapse-toggle.collapsed .collapse-toggle-open,
+.collapse-toggle:not(.collapsed) .collapse-toggle-closed {
+    display: none;
+}
